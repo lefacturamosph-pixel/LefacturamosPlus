@@ -13,12 +13,40 @@ Realiza:
 """
 
 import os
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import re
 import datetime
 from typing import Dict, List, Any, Optional, Tuple, Callable
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+
+
+def parse_invoice_period(aamm: Any, dia: Any = "", vto: Any = "") -> Tuple[int, int]:
+    """
+    Determina el año y mes contable de la factura para validación cronológica.
+    Ejemplos: '1708' -> (2017, 8), '2610' -> (2026, 10).
+    Si aamm es anómalo, extrae el año y mes desde los campos de fecha de texto.
+    """
+    s = str(aamm or '').strip()
+    if len(s) == 4 and s.isdigit():
+        yy = int(s[:2])
+        mm = int(s[2:])
+        if 1 <= mm <= 12:
+            return (2000 + yy, mm)
+    # Extraer de dia o vto (ej. 'JULIO 31/2017' o 'MAYO 7/2018')
+    text = f"{dia} {vto}".upper()
+    months = {
+        'ENERO': 1, 'FEBRERO': 2, 'MARZO': 3, 'ABRIL': 4, 'MAYO': 5, 'JUNIO': 6,
+        'JULIO': 7, 'AGOSTO': 8, 'SEPTIEMBRE': 9, 'OCTUBRE': 10, 'NOVIEMBRE': 11, 'DICIEMBRE': 12
+    }
+    m_year = re.search(r'20\d\d', text)
+    if m_year:
+        yr = int(m_year.group(0))
+        for m_name, m_num in months.items():
+            if m_name in text:
+                return (yr, m_num)
+    return (2099, 12)
 
 
 def normalize_clean_digits(val: Any) -> str:
@@ -171,6 +199,7 @@ class CarteraEngine:
                 'cuenta': cuenta,
                 'retencion': retencion,
                 'saldo': saldo,
+                'inv_ym': parse_invoice_period(aamm, dia, fecha_vto),
                 'raw_row': list(row)
             }
             self.deuda_general_rows.append(record)
@@ -299,10 +328,10 @@ class CarteraEngine:
         }
 
         # Preparar cola de facturas pendientes por edificio en DEUDA GENERAL
-        # Ordenadas cronológicamente por AAMM -> NUMERO
+        # Ordenadas cronológicamente por periodo (año, mes) -> NUMERO
         invoices_by_building: Dict[str, List[Dict[str, Any]]] = {}
         for b_cod in self.buildings:
-            invs = sorted(self.buildings[b_cod]['invoices'], key=lambda x: (x['aamm'], x['numero']))
+            invs = sorted(self.buildings[b_cod]['invoices'], key=lambda x: (x.get('inv_ym', (2099, 12)), str(x['numero'])))
             invoices_by_building[b_cod] = invs
 
         total_b_rows = len(self.bancolombia_rows)
@@ -376,11 +405,21 @@ class CarteraEngine:
                 stats['banco_pendientes'] += 1
 
         # Paso 2: Imputar pagos a DEUDA GENERAL
-        # Cada abono identificado amortiza las facturas del edificio
+        # REGLA ESTRICTA DE CAUSALIDAD TEMPORAL Y REPARTO MULTIMES:
+        # 1. Los pagos de años anteriores NO cancelan facturas de 2026 ni de fechas posteriores al pago.
+        #    Solo cancelan facturas anteriores o correspondientes a la fecha en que se realiza el pago.
+        # 2. Si el valor es mayor a una factura porque el cliente paga varios meses acumulados,
+        #    el pago se reparte en estricto orden cronológico (FIFO: de la deuda más antigua a la más reciente hasta la fecha del pago).
         if progress_callback:
-            progress_callback("Imputando pagos a las facturas de DEUDA GENERAL...", 0.60)
+            progress_callback("Imputando pagos cronológicamente a facturas anteriores o del periodo...", 0.60)
 
-        # Agrupar pagos por edificio ordenados por fecha de pago
+        # Resetear abonos en memoria para una conciliación limpia y consistente
+        for inv in self.deuda_general_rows:
+            inv['valorpago'] = 0.0
+            inv['diapago'] = ""
+            inv['saldo'] = inv['totfac']
+
+        # Agrupar pagos por edificio ordenados cronológicamente por fecha de pago
         payments_by_building: Dict[str, List[Dict[str, Any]]] = {}
         for b_item in self.bancolombia_rows:
             cod = b_item['pertenencia']
@@ -390,44 +429,41 @@ class CarteraEngine:
                 payments_by_building[cod].append(b_item)
 
         for cod, payments in payments_by_building.items():
-            payments.sort(key=lambda x: x['fecha_str'])
+            payments.sort(key=lambda x: str(x['fecha_str']))
             invs = invoices_by_building.get(cod, [])
             if not invs:
                 continue
 
-            # Primero intentar coincidencia exacta de valor factura = valor pago
-            # Para facturas no pagadas
-            for p in list(payments):
-                p_val = p['valor']
-                p_date = p['fecha_str']
-                exact_match = None
-                for inv in invs:
-                    if inv['valorpago'] == 0 and abs(inv['totfac'] - p_val) < 1.0:
-                        exact_match = inv
-                        break
-                if exact_match:
-                    exact_match['diapago'] = p_date
-                    exact_match['valorpago'] = p_val
-                    exact_match['saldo'] = exact_match['totfac'] - p_val
-                    stats['facturas_deuda_pagadas'] += 1
-                    payments.remove(p)
+            # Ordenar facturas por periodo contable cronológico (año, mes) y número
+            invs.sort(key=lambda x: (x.get('inv_ym', (2099, 12)), str(x['numero'])))
 
-            # Para los pagos restantes, aplicar FIFO (de la más antigua a la más reciente)
             for p in payments:
                 p_val = p['valor']
                 p_date = p['fecha_str']
-                remaining_val = p_val
+                try:
+                    p_ym = (int(p_date[:4]), int(p_date[5:7]))
+                except:
+                    p_ym = (2099, 12)
 
+                rem_p = p_val
+
+                # Repartir el pago en las facturas de ese edificio emitidas en o antes de la fecha de pago
                 for inv in invs:
-                    if remaining_val <= 0:
+                    if rem_p <= 0:
                         break
+
+                    inv_ym = inv.get('inv_ym', (2099, 12))
+                    # La factura no puede ser de un periodo posterior a la fecha del pago
+                    if inv_ym > p_ym:
+                        break  # Al estar ordenadas cronológicamente, ninguna factura posterior es elegible
+
                     pending_amount = inv['totfac'] - inv['valorpago']
                     if pending_amount > 0:
-                        apply_val = min(remaining_val, pending_amount)
+                        apply_val = min(rem_p, pending_amount)
                         inv['valorpago'] += apply_val
                         inv['diapago'] = p_date
                         inv['saldo'] = inv['totfac'] - inv['valorpago']
-                        remaining_val -= apply_val
+                        rem_p -= apply_val
                         stats['facturas_deuda_pagadas'] += 1
 
         # Actualizar saldos finales en registros de DEUDA GENERAL
@@ -482,7 +518,7 @@ class CarteraEngine:
             return None
 
         binfo = self.buildings[target_cod]
-        invoices = sorted(binfo['invoices'], key=lambda x: (x['aamm'], x['numero']))
+        invoices = sorted(binfo['invoices'], key=lambda x: (x.get('inv_ym', (2099, 12)), str(x['numero'])))
 
         total_totfac = sum(inv['totfac'] for inv in invoices)
         total_pagado = sum(inv['valorpago'] for inv in invoices)
@@ -674,7 +710,7 @@ class CarteraEngine:
             key=lambda x: (
                 str(x['codigo'] or ''),
                 str(x['niturban'] or ''),
-                str(x['aamm'] or ''),
+                x.get('inv_ym', (2099, 12)),
                 str(x['numero'] or '')
             )
         )
@@ -1012,7 +1048,7 @@ class CarteraEngine:
 
         for b_i, cod in enumerate(sorted_cods):
             binfo = matching_buildings[cod]
-            invs = sorted(binfo['invoices'], key=lambda x: (str(x['aamm']), str(x['numero'])))
+            invs = sorted(binfo['invoices'], key=lambda x: (x.get('inv_ym', (2099, 12)), str(x['numero'])))
             start_b_row = curr_row
 
             for inv in invs:

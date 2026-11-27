@@ -10,6 +10,7 @@ Aplicación de escritorio nativa para Windows con pestañas interactivas:
 """
 
 import os
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import sys
 import threading
 import subprocess
