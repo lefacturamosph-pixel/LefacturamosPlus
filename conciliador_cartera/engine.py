@@ -174,6 +174,9 @@ class CarteraEngine:
             retencion = to_float(row[28])
             saldo = to_float(row[29])
 
+            # REGLA CONTABLE ESTRICTA: Si no hay valor pagado (> 0), bajo ninguna circunstancia debe haber fecha de pago
+            clean_dp = format_date_str(diapago) if (diapago and valorpago > 0) else ""
+
             record = {
                 'row_idx': r_idx + 1,
                 'codigo': cod,
@@ -193,8 +196,8 @@ class CarteraEngine:
                 'valor': valor,
                 'totfac': totfac,
                 'mensaje1': mensaje1,
-                'diapago': format_date_str(diapago) if diapago else "",
-                'valorpago': valorpago,
+                'diapago': clean_dp,
+                'valorpago': valorpago if clean_dp else (valorpago if valorpago > 0 else 0.0),
                 'banco': banco,
                 'cuenta': cuenta,
                 'retencion': retencion,
@@ -466,8 +469,11 @@ class CarteraEngine:
                         rem_p -= apply_val
                         stats['facturas_deuda_pagadas'] += 1
 
-        # Actualizar saldos finales en registros de DEUDA GENERAL
+        # Actualizar saldos finales y garantizar que facturas sin abono NUNCA tengan fecha de pago
         for inv in self.deuda_general_rows:
+            if inv['valorpago'] <= 0:
+                inv['valorpago'] = 0.0
+                inv['diapago'] = ""
             inv['saldo'] = inv['totfac'] - inv['valorpago']
 
         stats['edificios_afectados'] = len(stats['edificios_afectados'])
@@ -623,11 +629,21 @@ class CarteraEngine:
                 dp = inv['diapago']
                 vp = inv['valorpago']
 
-                if dp:
-                    ws_dg.cell(row=r_idx, column=25, value=dp)
-                ws_dg.cell(row=r_idx, column=26, value=vp if vp > 0 else 0)
+                c_dp = ws_dg.cell(row=r_idx, column=25)
+                c_vp = ws_dg.cell(row=r_idx, column=26)
+                c_sd = ws_dg.cell(row=r_idx, column=30)
+
+                # REGLA CONTABLE ESTRICTA: Si no hay valor pagado (> 0), la celda de fecha se limpia (None).
+                # Jamás debe quedar una fecha sin su correspondiente valor pagado.
+                # NOTA: En openpyxl ws.cell(..., value=None) no modifica el valor. Se debe asignar cell.value = None explícitamente.
+                if vp > 0 and dp:
+                    c_dp.value = dp
+                    c_vp.value = vp
+                else:
+                    c_dp.value = None
+                    c_vp.value = 0
                 # Fórmula para saldo: =P{row}-Z{row}
-                ws_dg.cell(row=r_idx, column=30, value=f"=P{r_idx}-Z{r_idx}")
+                c_sd.value = f"=P{r_idx}-Z{r_idx}"
 
         if progress_callback:
             progress_callback(f"Guardando archivo en {os.path.basename(output_path)}...", 0.85)
@@ -741,7 +757,8 @@ class CarteraEngine:
                 valor_val = round(item['valor']) if item['valor'] else 0
                 totfac_val = round(item['totfac']) if item['totfac'] else 0
                 valorpago_val = round(item['valorpago']) if item['valorpago'] else 0
-                diapago_str = item['diapago'] if item['diapago'] else ""
+                # REGLA: Si no hay valor pagado (> 0), no hay fecha
+                diapago_str = item['diapago'] if (valorpago_val > 0 and item.get('diapago')) else ""
 
                 saldo_formula = f"=J{current_excel_row}-L{current_excel_row}"
 
@@ -1053,6 +1070,8 @@ class CarteraEngine:
 
             for inv in invs:
                 f_saldo = f"=L{curr_row}-N{curr_row}"  # TOTFAC - VALORPAGO
+                vp_val = round(inv['valorpago']) if inv.get('valorpago') else 0
+                dp_str = (inv['diapago'] or "") if vp_val > 0 else ""
                 row_vals = [
                     inv['codigo'],
                     inv['codurban'],
@@ -1066,8 +1085,8 @@ class CarteraEngine:
                     round(inv['cant']) if inv['cant'] else 0,
                     round(inv['valor']) if inv['valor'] else 0,
                     round(inv['totfac']) if inv['totfac'] else 0,
-                    inv['diapago'] or "",
-                    round(inv['valorpago']) if inv['valorpago'] else 0,
+                    dp_str,
+                    vp_val,
                     f_saldo
                 ]
                 ws_det.append(row_vals)
@@ -1340,6 +1359,8 @@ class CarteraEngine:
                 est = "PENDIENTE"
 
             f_saldo = f"=F{curr_row}-H{curr_row}"
+            vp_val = round(vp) if vp else 0
+            dp_str = (inv['diapago'] or "") if vp_val > 0 else ""
 
             ws.append([
                 inv['aamm'],
@@ -1348,8 +1369,8 @@ class CarteraEngine:
                 round(inv['cant']) if inv['cant'] else 0,
                 round(inv['valor']) if inv['valor'] else 0,
                 round(tf) if tf else 0,
-                inv['diapago'] or "",
-                round(vp) if vp else 0,
+                dp_str,
+                vp_val,
                 f_saldo,
                 est
             ])

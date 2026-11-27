@@ -849,6 +849,9 @@ class LefacturamosApp(tk.Tk):
             else:
                 est = "⏳ Pendiente"
 
+            vp_round = round(vp) if vp else 0
+            dp_display = (inv['diapago'] or "") if vp_round > 0 else ""
+
             self.tree_hist.insert(
                 "", tk.END,
                 values=(
@@ -858,8 +861,8 @@ class LefacturamosApp(tk.Tk):
                     round(inv['cant']),
                     f"${round(inv['valor']):,}",
                     f"${round(tf):,}",
-                    inv['diapago'] or "",
-                    f"${round(vp):,}",
+                    dp_display,
+                    f"${vp_round:,}",
                     f"${round(sd):,}",
                     est
                 )
@@ -901,6 +904,8 @@ class LefacturamosApp(tk.Tk):
             for inv in hist['invoices']:
                 r_idx = ws.max_row + 1
                 saldo_f = f"=F{r_idx}-H{r_idx}"
+                vp_val = round(inv['valorpago']) if inv.get('valorpago') else 0
+                dp_val = (inv['diapago'] or "") if vp_val > 0 else ""
                 ws.append([
                     inv['aamm'],
                     inv['numero'],
@@ -908,8 +913,8 @@ class LefacturamosApp(tk.Tk):
                     round(inv['cant']),
                     round(inv['valor']),
                     round(inv['totfac']),
-                    inv['diapago'] or "",
-                    round(inv['valorpago']),
+                    dp_val,
+                    vp_val,
                     saldo_f
                 ])
 
