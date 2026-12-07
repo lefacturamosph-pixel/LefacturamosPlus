@@ -18914,6 +18914,33 @@ function actualizarTodosLosSelectsDeCopropiedad(codigoSeleccionado = null) {
         edificiosParaMostrar = typeof listaCopropiedadesSuperadmin !== "undefined" ? [...listaCopropiedadesSuperadmin] : [];
       }
     }
+    // Garantizar que también se incluyan edificios del administrador actual y los creados en la sesión
+    if (typeof AppState !== "undefined" && AppState.rol === "admin" && typeof obtenerEdificiosDeAdministrador === "function") {
+      const edifsAdmin = obtenerEdificiosDeAdministrador(AppState.adminNombre, AppState.adminCedula, activeCod);
+      if (Array.isArray(edifsAdmin)) {
+        const vistosPrev = new Set(edificiosParaMostrar.map(e => String(e?.codigo || "").trim().toUpperCase()));
+        edifsAdmin.forEach(e => {
+          const codE = String(e?.codigo || "").trim().toUpperCase();
+          if (codE && !vistosPrev.has(codE)) {
+            vistosPrev.add(codE);
+            edificiosParaMostrar.push(e);
+          }
+        });
+      }
+    }
+    if (typeof window !== "undefined" && Array.isArray(window._edificiosCreadosEnSesion) && window._edificiosCreadosEnSesion.length > 0) {
+      const vistosSes = new Set(edificiosParaMostrar.map(e => String(e?.codigo || "").trim().toUpperCase()));
+      window._edificiosCreadosEnSesion.forEach(codSes => {
+        const codNorm = String(codSes || "").trim().toUpperCase();
+        if (codNorm && !vistosSes.has(codNorm)) {
+          const copSes = typeof obtenerDatosCopropiedad === "function" ? obtenerDatosCopropiedad(codSes) : null;
+          if (copSes) {
+            vistosSes.add(codNorm);
+            edificiosParaMostrar.push(copSes);
+          }
+        }
+      });
+    }
 
     const codigosVistos = new Set();
     let htmlCj = "";
@@ -19667,6 +19694,17 @@ function obtenerDatosCopropiedad(codigoOId) {
           const codG = String(cGuardada.codigo).trim();
           const idxG = listaCopropiedadesSuperadmin.findIndex(c => String(c.codigo).trim() === codG || c.id === cGuardada.id);
           if (idxG >= 0) {
+            if (cGuardada.nombre) listaCopropiedadesSuperadmin[idxG].nombre = cGuardada.nombre;
+            if (cGuardada.nit) listaCopropiedadesSuperadmin[idxG].nit = cGuardada.nit;
+            if (cGuardada.ciudad) listaCopropiedadesSuperadmin[idxG].ciudad = cGuardada.ciudad;
+            if (cGuardada.direccion) listaCopropiedadesSuperadmin[idxG].direccion = cGuardada.direccion;
+            if (cGuardada.banco) listaCopropiedadesSuperadmin[idxG].banco = cGuardada.banco;
+            if (cGuardada.tipoCuenta) listaCopropiedadesSuperadmin[idxG].tipoCuenta = cGuardada.tipoCuenta;
+            if (cGuardada.cuenta) listaCopropiedadesSuperadmin[idxG].cuenta = cGuardada.cuenta;
+            if (cGuardada.breb) listaCopropiedadesSuperadmin[idxG].breb = cGuardada.breb;
+            if (cGuardada.recaudoTotal) listaCopropiedadesSuperadmin[idxG].recaudoTotal = cGuardada.recaudoTotal;
+            if (cGuardada.carteraPendiente) listaCopropiedadesSuperadmin[idxG].carteraPendiente = cGuardada.carteraPendiente;
+            if (cGuardada.coeficienteTotal) listaCopropiedadesSuperadmin[idxG].coeficienteTotal = cGuardada.coeficienteTotal;
             if (cGuardada.passwordAdmin) listaCopropiedadesSuperadmin[idxG].passwordAdmin = cGuardada.passwordAdmin;
             if (cGuardada.administrador) listaCopropiedadesSuperadmin[idxG].administrador = cGuardada.administrador;
             if (cGuardada.cedulaAdmin) listaCopropiedadesSuperadmin[idxG].cedulaAdmin = cGuardada.cedulaAdmin;
@@ -19677,6 +19715,8 @@ function obtenerDatosCopropiedad(codigoOId) {
               listaCopropiedadesSuperadmin[idxG].inmueblesOcupados = cGuardada.unidades.length;
               listaCopropiedadesSuperadmin[idxG].censoCount = cGuardada.unidades.length;
             }
+          } else {
+            listaCopropiedadesSuperadmin.unshift({ ...cGuardada });
           }
         });
       }
@@ -19889,7 +19929,7 @@ function obtenerDatosCopropiedad(codigoOId) {
 
         pqrAtencion: 1,
 
-        coeficienteTotal: (dbpEdif.codigo === "0950" || dbpEdif.coeficienteTotal === "0.000%") ? "0.000%" : (dbpEdif.coeficienteTotal || "100.000%"),
+        coeficienteTotal: (driveEdif.codigo === "0950" || driveEdif.coeficienteTotal === "0.000%") ? "0.000%" : (driveEdif.coeficienteTotal || "100.000%"),
 
         recaudoTotal: "$12.000.000",
 
@@ -23334,7 +23374,10 @@ function renderizarGraficoRecaudoGastos(copropiedad) {
       const num = parseFloat(String(v).replace(/[^0-9,-]/g, "").replace(",", "."));
       return isNaN(num) ? 0 : num;
     };
-    const cBase = parseCOP(copropiedad?.recaudoTotal) || 25000000;
+    let cBase = parseCOP(copropiedad?.recaudoTotal);
+    if (!cBase && copropiedad && Array.isArray(copropiedad.unidades) && copropiedad.unidades.length > 0) {
+      cBase = copropiedad.unidades.reduce((acc, u) => acc + parseCOP(u.admon !== undefined ? u.admon : (u.actual !== undefined ? u.actual : u.cuotaMensual)), 0);
+    }
     const gBase = Math.round(cBase * 0.58);
     dataset = {
       cuotaMes: cBase,
@@ -23409,7 +23452,7 @@ function renderizarGraficoRecaudoGastos(copropiedad) {
     svgHtml += `
       <!-- ${m.mes} -->
       <rect x="${xRec}" y="${yRec}" width="12" height="${hRec}" rx="2.5" fill="#10b981" class="transition-all hover:brightness-125 cursor-pointer">
-        <title>${m.mes} 2026&#10;• Recaudo Efectivo: ${formatCOP(m.recaudo)} COP&#10;• Cuota Facturada: ${formatCOP(m.cuota)} COP&#10;• Cumplimiento: ${((m.recaudo / m.cuota) * 100).toFixed(1)}%</title>
+        <title>${m.mes} 2026&#10;• Recaudo Efectivo: ${formatCOP(m.recaudo)} COP&#10;• Cuota Facturada: ${formatCOP(m.cuota)} COP&#10;• Cumplimiento: ${m.cuota > 0 ? ((m.recaudo / m.cuota) * 100).toFixed(1) : "0.0"}%</title>
       </rect>
       <rect x="${xGas}" y="${yGas}" width="12" height="${hGas}" rx="2.5" fill="#f97316" class="transition-all hover:brightness-125 cursor-pointer">
         <title>${m.mes} 2026&#10;• Gastos y Pagos Operativos: ${formatCOP(m.gastos)} COP&#10;• Superávit / Flujo Neto: ${supSign}${formatCOP(superavit)} COP</title>
@@ -23434,6 +23477,21 @@ function cambiarConjuntoActivo(nuevoConjuntoId) {
     AppState.conjuntoId = encontrado.id;
 
     AppState.codigoEdificio = encontrado.codigo;
+
+    AppState.nombreEdificio = encontrado.nombre;
+
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("lefacturamos_active_building", encontrado.codigo);
+      }
+    } catch (e) {}
+
+    if (typeof copropiedadCargaMasivaActiva !== "undefined") {
+      copropiedadCargaMasivaActiva = encontrado.codigo;
+    }
+    if (typeof codigoEdificioActivoFusion !== "undefined") {
+      codigoEdificioActivoFusion = encontrado.codigo;
+    }
 
     sincronizarAdministradorEdificio(encontrado.codigo);
 
@@ -23784,6 +23842,22 @@ function cambiarConjuntoActivo(nuevoConjuntoId) {
     }
 
 
+
+    // Actualizar Encabezado de Facturación y Carga Masiva
+    const facBadgeCod = document.getElementById("facturacion-badge-cod");
+    if (facBadgeCod) facBadgeCod.innerText = encontrado.codigo;
+    const facHdrNombre = document.getElementById("facturacion-header-nombre");
+    if (facHdrNombre) facHdrNombre.innerText = `${encontrado.nombre} • Gestión contable, cancelaciones y emisión mensual`;
+    const saCmPrev = document.getElementById("sa-cm-prev-nombre");
+    if (saCmPrev) saCmPrev.innerText = encontrado.nombre;
+    const saCmBtn = document.getElementById("sa-cm-btn-text");
+    if (saCmBtn) saCmBtn.innerText = `Abrir Carga Masiva para ${encontrado.nombre}`;
+    const cmDetNom = document.getElementById("cm-detalle-edificio-nombre");
+    if (cmDetNom) cmDetNom.innerText = encontrado.nombre;
+    const modalCmHdr = document.getElementById("modal-cm-header-nombre");
+    if (modalCmHdr) modalCmHdr.innerText = encontrado.nombre;
+    const modalCmFooter = document.getElementById("modal-cm-footer-edificio");
+    if (modalCmFooter) modalCmFooter.innerText = encontrado.nombre;
 
     // Refrescar vistas conectadas a la base de datos real
 
@@ -27290,13 +27364,30 @@ async function guardarNuevaCopropiedadSuperadmin() {
     };
   }
 
-
+  // Registrar el nuevo edificio en la sesión y activarlo inmediatamente en toda la plataforma
+  if (typeof window !== "undefined") {
+    if (!Array.isArray(window._edificiosCreadosEnSesion)) window._edificiosCreadosEnSesion = [];
+    if (!window._edificiosCreadosEnSesion.includes(cod)) window._edificiosCreadosEnSesion.push(cod);
+  }
+  AppState.codigoEdificio = cod;
+  AppState.conjuntoId = nueva.id;
+  AppState.nombreEdificio = nom;
+  if (typeof copropiedadCargaMasivaActiva !== "undefined") copropiedadCargaMasivaActiva = cod;
+  if (typeof codigoEdificioActivoFusion !== "undefined") codigoEdificioActivoFusion = cod;
+  if (typeof edificioFiltroCodigoSuperadmin !== "undefined") edificioFiltroCodigoSuperadmin = cod;
 
   cerrarModalNuevaCopropiedad();
 
+  if (typeof actualizarTodosLosSelectsDeCopropiedad === "function") {
+    actualizarTodosLosSelectsDeCopropiedad(cod);
+  }
+  if (typeof cambiarConjuntoActivo === "function") {
+    cambiarConjuntoActivo(nueva.id);
+  }
+
   renderizarCopropiedadesSuperadmin();
 
-  mostrarToast(`✓ Copropiedad '${nom}' (#${cod}) guardada permanentemente.`);
+  mostrarToast(`✓ Copropiedad '${nom}' (#${cod}) creada y activada exitosamente.`);
 
 }
 
@@ -47775,7 +47866,17 @@ async function leerArchivoEnJSON(file) {
 
           const sheet = wb.Sheets[sheetName];
 
-          const json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          let json = [];
+          if (typeof detectarFilaEncabezadoMapeador === "function" && typeof construirFilasDesdeEncabezadoMapeador === "function") {
+            const rows2D = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+            const hIdx = detectarFilaEncabezadoMapeador(rows2D);
+            const parsed = construirFilasDesdeEncabezadoMapeador(rows2D, hIdx);
+            json = (parsed && Array.isArray(parsed.rawRows) && parsed.rawRows.length > 0)
+              ? parsed.rawRows
+              : XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          } else {
+            json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          }
 
           resolve(json);
 
@@ -50102,47 +50203,281 @@ function confirmarBorrarDatosEdificio(id) {
 
 const CAMPOS_DESTINO_MAPEADOR = [
   // Bloque 1: Inmuebles y Unidades
-  { id: "apto", categoria: "inmueble", label: "Apartamento / Unidad *", obligatorio: true, icono: "home", desc: "Número o identificador del predio (101, 202, Casa 5)", sinonimos: ["APTO", "UNIDAD", "INMUEBLE", "APARTAMENTO", "PREDIO", "NUMERO", "CASA", "LOCAL", "IDENT", "NRO", "COD_INMUEBLE"] },
-  { id: "bloque", categoria: "inmueble", label: "Bloque / Torre", obligatorio: false, icono: "building", desc: "Torre, interior o etapa (T1, Bloque A)", sinonimos: ["BLOQUE", "BLOQ", "TORRE", "INTERIOR", "ETAPA", "SECTOR"] },
-  { id: "coeficiente", categoria: "inmueble", label: "Coeficiente (%) Ley 675", obligatorio: false, icono: "percent", desc: "Porcentaje de copropiedad (ej: 1.250)", sinonimos: ["COEF_URB", "COEF_APA", "COEFICIENTE", "COEF", "PORCENTAJE", "%", "PONDERADO", "COEF_MOD_A"] },
-  { id: "tipo", categoria: "inmueble", label: "Tipo de Inmueble", obligatorio: false, icono: "tag", desc: "Apartamento, Local, Oficina, Parqueadero, Útil", sinonimos: ["TIPO", "TIPO_INMUEBLE", "CLASE", "DESTINO"] },
-  { id: "ubicacion", categoria: "inmueble", label: "Parqueadero / Útil", obligatorio: false, icono: "map-pin", desc: "Depósito o parqueadero asignado", sinonimos: ["UBICA", "UBICACION", "PARQUEADERO", "UTIL", "GARAJE", "DEPOSITO"] },
+  { id: "apto", categoria: "inmueble", label: "Apartamento / Unidad *", obligatorio: true, icono: "home", desc: "Número o identificador del predio (101, 202, Casa 5)", sinonimos: ["NRO INMUEBLE", "NO INMUEBLE", "NUMERO INMUEBLE", "APTO", "UNIDAD", "INMUEBLE", "APARTAMENTO", "PREDIO", "NUMERO", "CASA", "LOCAL", "OFICINA", "IDENT", "NRO", "COD_INMUEBLE", "NRO_PREDIO", "NO APTO", "NRO APTO", "UNIDAD PRIVADA", "CENTRO DE COSTOS", "SUB-CENTRO", "MATRICULA"] },
+  { id: "bloque", categoria: "inmueble", label: "Bloque / Torre", obligatorio: false, icono: "building", desc: "Torre, interior o etapa (T1, Bloque A)", sinonimos: ["BLOQUE", "BLOQ", "TORRE", "TORRE_SECTOR", "INTERIOR", "ETAPA", "SECTOR", "MANZANA"] },
+  { id: "coeficiente", categoria: "inmueble", label: "Coeficiente (%) Ley 675", obligatorio: false, icono: "percent", desc: "Porcentaje de copropiedad (ej: 1.250)", sinonimos: ["COEF_URB", "COEF_APA", "COEFICIENTE", "COEF", "PORCENTAJE", "%", "PONDERADO", "PONDERADO_LEY675", "COEF_MOD_A", "COEFICIENTE %", "% COEFICIENTE"] },
+  { id: "tipo", categoria: "inmueble", label: "Tipo de Inmueble", obligatorio: false, icono: "tag", desc: "Apartamento, Local, Oficina, Parqueadero, Útil", sinonimos: ["TIPO", "TIPO_INMUEBLE", "CLASE", "DESTINO", "USO"] },
+  { id: "ubicacion", categoria: "inmueble", label: "Parqueadero / Útil", obligatorio: false, icono: "map-pin", desc: "Depósito o parqueadero asignado", sinonimos: ["UBICA", "UBICACION", "PARQUEADERO", "UTIL", "CUARTO UTIL", "GARAJE", "DEPOSITO", "CELDA"] },
 
   // Bloque 2: Directorio y Propietarios
-  { id: "propietario", categoria: "propietario", label: "Nombre Propietario / Titular", obligatorio: false, icono: "user", desc: "Nombre completo o razón social del titular", sinonimos: ["NOM", "PROPIETARIO", "NOMBRE", "TITULAR", "TERCERO", "RAZON SOCIAL", "COPROPIETARIO", "CLIENTE"] },
-  { id: "cc", categoria: "propietario", label: "Cédula / NIT / Documento", obligatorio: false, icono: "credit-card", desc: "Documento de identificación tributario", sinonimos: ["CC_NIT", "CC", "NIT", "CEDULA", "DOCUMENTO", "IDENTIFICACION", "DOC", "NIF"] },
-  { id: "telefono", categoria: "propietario", label: "Teléfono / Celular / WhatsApp", obligatorio: false, icono: "phone", desc: "Móvil principal para notificaciones", sinonimos: ["TEL", "CEL", "TELEFONO", "CELULAR", "WHATSAPP", "MOVIL", "BEP_CEL"] },
-  { id: "email", categoria: "propietario", label: "Correo Electrónico (Facturas)", obligatorio: false, icono: "mail", desc: "Email para facturas y asambleas", sinonimos: ["EMAIL", "EMAIL1", "CORREO", "CORREO ELECTRONICO", "E-MAIL", "MAIL"] },
+  { id: "propietario", categoria: "propietario", label: "Nombre Propietario / Titular", obligatorio: false, icono: "user", desc: "Nombre completo o razón social del titular", sinonimos: ["NOMBRES PROPIETARIO", "NOMBRE PROPIETARIO", "PROPIETARIO", "NOM", "NOMBRE", "NOMBRES", "TITULAR", "TITULAR_COPROPIETARIO", "NOMBRE COMPLETO", "NOMBRE TERCERO", "TERCERO", "RAZON SOCIAL", "COPROPIETARIO", "CLIENTE", "RESIDENTE"] },
+  { id: "cc", categoria: "propietario", label: "Cédula / NIT / Documento", obligatorio: false, icono: "credit-card", desc: "Documento de identificación tributario", sinonimos: ["CC_NIT", "NIT_CEDULA", "CEDULA", "IDENTIFICACION", "DOCUMENTO", "CC", "NIT", "DOC", "NIF", "RUT"] },
+  { id: "telefono", categoria: "propietario", label: "Teléfono / Celular / WhatsApp", obligatorio: false, icono: "phone", desc: "Móvil principal para notificaciones", sinonimos: ["TELEFONO", "CELULAR", "WHATSAPP", "MOVIL", "CELULAR_CONTACTO", "TELEFONO 1", "TEL", "CEL", "BEP_CEL", "CONTACTO"] },
+  { id: "email", categoria: "propietario", label: "Correo Electrónico (Facturas)", obligatorio: false, icono: "mail", desc: "Email para facturas y asambleas", sinonimos: ["EMAIL", "EMAIL1", "EMAIL_ENVIO", "CORREO", "CORREO ELECTRONICO", "E-MAIL", "MAIL"] },
 
   // Bloque 3: Facturación y Cartera
-  { id: "admon", categoria: "cartera", label: "Cuota Ordinaria / Expensa Mes ($)", obligatorio: false, icono: "dollar-sign", desc: "Valor de la administración presupuestada", sinonimos: ["ACTUAL", "VALOR", "ADMON", "CUOTA", "EXPENSA", "ORDINARIA", "ADMINISTRACION", "VR_CUOTA", "VALOR_EXPENSA"] },
-  { id: "saldoPendiente", categoria: "cartera", label: "Saldo Anterior / Mora Cartera ($)", obligatorio: false, icono: "alert-circle", desc: "Deuda acumulada o saldo pendiente anterior", sinonimos: ["PEND", "SALDO", "ANTERIOR", "SALDO_ANT", "MORA", "DEUDA", "CARTERA", "SALDO_PENDIENTE", "SALDO_MORA"] },
-  { id: "interes", categoria: "cartera", label: "Intereses de Mora ($)", obligatorio: false, icono: "trending-up", desc: "Intereses de mora causados", sinonimos: ["INTA", "INTP", "INT", "INTERES", "INTERESES", "INTERES_MORA"] },
-  { id: "extra", categoria: "cartera", label: "Cuota Extraordinaria ($)", obligatorio: false, icono: "plus-circle", desc: "Cuota extra aprobada en asamblea", sinonimos: ["EXTRAA", "EXTRAP", "EXTRA", "CUOTA_EXTRA", "EXTRAORDINARIA"] },
-  { id: "otros", categoria: "cartera", label: "Otros Conceptos / Multas ($)", obligatorio: false, icono: "file-plus", desc: "Sanciones, multas o ajustes", sinonimos: ["OTROSA", "OTROSP", "OTROS", "MULTA", "MULTAA", "SANCION", "AJUSTES"] },
-  { id: "fac", categoria: "cartera", label: "No. Factura / Prefijo", obligatorio: false, icono: "hash", desc: "Consecutivo contable previo", sinonimos: ["FAC", "FACTURA", "NRO_FAC", "CUENTA_COBRO", "DOCUMENTO_NUM"] }
+  { id: "admon", categoria: "cartera", label: "Cuota Ordinaria / Expensa Mes ($)", obligatorio: false, icono: "dollar-sign", desc: "Valor de la administración presupuestada", sinonimos: ["ADMON", "ADMINISTRACION", "CUOTA", "CUOTA ORDINARIA", "CUOTA MES", "CUOTA EXPENSA", "CUOTA_MES", "EXPENSA", "EXPENSA_MENSUAL", "VALOR_EXPENSA", "VR_CUOTA", "VALOR CUOTA", "VALOR DEBITO", "ACTUAL", "ORDINARIA", "VALOR"] },
+  { id: "saldoPendiente", categoria: "cartera", label: "Saldo Anterior / Mora Cartera ($)", obligatorio: false, icono: "alert-circle", desc: "Deuda acumulada o saldo pendiente anterior", sinonimos: ["CAPITAL VENCIDO", "SALDO CAPITAL", "CARTERA VENCIDA", "SALDO ANTERIOR", "SALDO_ANT", "SALDO_ANTERIOR", "SALDO PENDIENTE", "SALDO_PENDIENTE", "SALDO MORA", "SALDO_MORA", "SALDO VENCIDO", "DEUDA_VENCIDA", "DEUDA ANTERIOR", "DEUDA", "MORA", "PEND", "SALDO CARTERA", "SALDO TOTAL", "CARTERA", "SALDO"] },
+  { id: "interes", categoria: "cartera", label: "Intereses de Mora ($)", obligatorio: false, icono: "trending-up", desc: "Intereses de mora causados", sinonimos: ["INTERESES VENC", "INTERESES VENCIDOS", "INTERES VENC", "INTERESES MES", "INTERES MES", "INTERES_MORA", "MORA_INTERESES", "INTERESES", "INTERES", "INTA", "INTP", "INT"] },
+  { id: "extra", categoria: "cartera", label: "Cuota Extraordinaria ($)", obligatorio: false, icono: "plus-circle", desc: "Cuota extra aprobada en asamblea", sinonimos: ["CUOTA_EXTRA", "CUOTA EXTRAORDINARIA", "EXTRAORDINARIA", "EXTRAA", "EXTRAP", "EXTRA"] },
+  { id: "otros", categoria: "cartera", label: "Otros Conceptos / Saldos a Favor ($)", obligatorio: false, icono: "file-plus", desc: "Sanciones, multas, ajustes o saldos a favor", sinonimos: ["OTROSA", "OTROSP", "OTROS", "MULTA", "MULTAA", "SANCION", "AJUSTES", "SALDOS A FAVOR", "SALDO A FAVOR"] },
+  { id: "fac", categoria: "cartera", label: "No. Factura / Prefijo", obligatorio: false, icono: "hash", desc: "Consecutivo contable previo", sinonimos: ["FACTURA", "NRO_FAC", "NO FACTURA", "CUENTA_COBRO", "DOCUMENTO_NUM", "FAC"] }
 ];
 
 let estadoMapeadorVisual = {
   workbook: null,
   sheetNames: [],
   activeSheet: "",
+  raw2D: [],
+  headerRowIndex: 0,
   rawRows: [],
   headers: [],
   mapping: {},
   sampleRow: {},
+  metadatosArchivo: {},
   fileName: "",
   edificioCodigo: ""
 };
 
+function normalizarTextoMapeador(txt) {
+  return String(txt || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9%]+/g, " ")
+    .trim();
+}
+
+function escapeHtmlMapeador(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function parseNumeroMapeador(val, esCoeficiente = false) {
+  if (val === null || val === undefined || val === "") return 0;
+  if (typeof val === "number") return isNaN(val) ? 0 : val;
+  let str = String(val).replace(/[$%\s]/g, "").trim();
+  if (!str) return 0;
+
+  if (str.includes(",") && str.includes(".")) {
+    str = str.replace(/\./g, "").replace(",", ".");
+  } else if (str.includes(",")) {
+    const parts = str.split(",");
+    if (parts.length === 2 && parts[1].length <= 4) {
+      str = parts[0].replace(/\./g, "") + "." + parts[1];
+    } else {
+      str = str.replace(/,/g, "");
+    }
+  } else if (str.includes(".")) {
+    const parts = str.split(".");
+    const esMiles = parts.length > 1 && parts.slice(1).every(p => p.length === 3) && (!esCoeficiente || parseFloat(str) >= 100);
+    if (esMiles) {
+      str = parts.join("");
+    }
+  }
+  const num = parseFloat(str);
+  return isNaN(num) ? 0 : num;
+}
+
+function esHeaderVacioMapeador(h) {
+  const s = String(h || "").trim();
+  return !s || /^__EMPTY(_\d+)?$/i.test(s);
+}
+
+function esFilaResumenOTotalMapeador(aptoVal, propVal = "") {
+  const aNorm = normalizarTextoMapeador(aptoVal);
+  const pNorm = normalizarTextoMapeador(propVal);
+  if (!aNorm) return true;
+  if (/^(TOTAL|TOTALES|SUBTOTAL|SUB TOTAL|GRAN TOTAL|SUMATORIA|SUMA|RESUMEN)(\s|$)/.test(aNorm)) {
+    return true;
+  }
+  if (!pNorm && /(TOTAL BLOQUE|TOTAL PROYECTO|TOTAL GENERAL|TOTAL EDIFICIO|TOTAL TORRE|TOTAL CARTERA)/.test(aNorm)) {
+    return true;
+  }
+  return false;
+}
+
+function extraerMetadatosEdificioDesdeFilasMapeador(rows2D, headerIdx) {
+  const meta = { nombre: "", nit: "", direccion: "", telefono: "", periodo: "" };
+  if (!Array.isArray(rows2D) || !headerIdx || headerIdx <= 0) return meta;
+
+  const limite = Math.min(headerIdx, 12);
+  for (let i = 0; i < limite; i++) {
+    const row = Array.isArray(rows2D[i]) ? rows2D[i] : [];
+    const textos = row.map(c => String(c ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (textos.length === 0) continue;
+    const linea = textos.join(" ").trim();
+
+    if (!meta.nit) {
+      const mNit = linea.match(/\bNIT\s*[:#-]?\s*([0-9.\-\s]+)/i);
+      if (mNit && mNit[1]) {
+        meta.nit = mNit[1].trim();
+        continue;
+      }
+    }
+    if (!meta.telefono) {
+      const mTel = linea.match(/\bTEL(?:S|EFONO|ÉFONO|EFONOS|ÉFONOS)?\s*[:#-]?\s*([0-9+\-\s()\/]+)/i);
+      if (mTel && mTel[1]) {
+        meta.telefono = mTel[1].trim();
+        continue;
+      }
+    }
+    if (!meta.periodo) {
+      const mPer = linea.match(/\bPERIODO\s*:\s*(.+)$/i);
+      if (mPer && mPer[1]) {
+        meta.periodo = mPer[1].trim();
+        continue;
+      }
+    }
+    if (!meta.direccion && /\b(CARRERA|CRA\.?|CALLE|CLL\.?|CL\.?|AVENIDA|AV\.?|TRANSVERSAL|TV\.?|DIAGONAL|DG\.?|CIRCULAR|AUTOPISTA|KM\.?)\b/i.test(linea)) {
+      meta.direccion = linea.replace(/^DIR(?:ECCION|ECCIÓN)?\s*[:#-]?\s*/i, "").trim();
+      continue;
+    }
+    if (!meta.nombre && i <= 3) {
+      const esTituloReporte = /\b(CARTERA|LISTADO|INFORME|ESTADO DE CUENTA|REPORTE|PERIODO|VENCIDOS|CARGOS)\b/i.test(linea);
+      const esNombreEdif = /\b(EDIFICIO|CONJUNTO|PARCELACION|PARCELACIÓN|URBANIZACION|URBANIZACIÓN|CENTRO COMERCIAL|CONDOMINIO|TORRE|RESIDENCIAL|P\.?\s*H\.?)\b/i.test(linea);
+      if (!esTituloReporte && (esNombreEdif || i === 0)) {
+        meta.nombre = linea;
+      }
+    }
+  }
+  return meta;
+}
+
+function detectarFilaEncabezadoMapeador(rows2D) {
+  if (!Array.isArray(rows2D) || rows2D.length === 0) return 0;
+
+  const synsNorm = [];
+  CAMPOS_DESTINO_MAPEADOR.forEach(c => {
+    c.sinonimos.forEach(s => {
+      const sn = normalizarTextoMapeador(s);
+      if (sn) synsNorm.push(sn);
+    });
+  });
+
+  let mejorIdx = 0;
+  let mejorScore = -Infinity;
+  const limite = Math.min(rows2D.length, 25);
+
+  for (let i = 0; i < limite; i++) {
+    const row = Array.isArray(rows2D[i]) ? rows2D[i] : [];
+    const noVacias = row.map(c => String(c ?? "").trim()).filter(Boolean);
+    if (noVacias.length < 2) continue;
+
+    let matches = 0;
+    let numericas = 0;
+
+    noVacias.forEach(celda => {
+      if (/^[$€]?\s*-?\d+([.,]\d+)*\s*%?$/.test(celda)) {
+        numericas++;
+        return;
+      }
+      const norm = normalizarTextoMapeador(celda);
+      if (!norm) return;
+      const tokens = norm.split(" ");
+      const coincide = synsNorm.some(sn =>
+        norm === sn ||
+        tokens.includes(sn) ||
+        (sn.length >= 4 && norm.includes(sn))
+      );
+      if (coincide) matches++;
+    });
+
+    const score = (matches * 12) + Math.min(noVacias.length, 15) - (numericas * 4);
+    if (score > mejorScore) {
+      mejorScore = score;
+      mejorIdx = i;
+    }
+  }
+
+  return mejorIdx;
+}
+
+function construirFilasDesdeEncabezadoMapeador(rows2D, headerIdx) {
+  const idx = Math.max(0, Math.min(headerIdx || 0, Math.max(0, rows2D.length - 1)));
+  const headerRawRow = Array.isArray(rows2D[idx]) ? rows2D[idx] : [];
+
+  let maxCols = headerRawRow.length;
+  for (let r = idx + 1; r < Math.min(rows2D.length, idx + 30); r++) {
+    if (Array.isArray(rows2D[r]) && rows2D[r].length > maxCols) {
+      maxCols = rows2D[r].length;
+    }
+  }
+
+  // Recortar columnas finales completamente vacías
+  while (maxCols > 0) {
+    const cIdx = maxCols - 1;
+    const hVal = String(headerRawRow[cIdx] ?? "").trim();
+    const tieneDatos = rows2D.slice(idx + 1, idx + 25).some(r => Array.isArray(r) && String(r[cIdx] ?? "").trim() !== "");
+    if (!hVal && !tieneDatos) maxCols--;
+    else break;
+  }
+
+  const headers = [];
+  const usados = new Map();
+  for (let c = 0; c < maxCols; c++) {
+    let base = String(headerRawRow[c] ?? "").replace(/\s+/g, " ").trim();
+    if (!base) base = `Columna ${c + 1}`;
+    const count = (usados.get(base) || 0) + 1;
+    usados.set(base, count);
+    headers.push(count > 1 ? `${base} (${count})` : base);
+  }
+
+  const rawRows = [];
+  for (let r = idx + 1; r < rows2D.length; r++) {
+    const row = Array.isArray(rows2D[r]) ? rows2D[r] : [];
+    const obj = {};
+    let tieneContenido = false;
+    for (let c = 0; c < headers.length; c++) {
+      const val = row[c] !== undefined && row[c] !== null ? row[c] : "";
+      if (String(val).trim() !== "") tieneContenido = true;
+      obj[headers[c]] = val;
+    }
+    if (tieneContenido) rawRows.push(obj);
+  }
+
+  const sampleRow = {};
+  headers.forEach(h => {
+    const filaConValor = rawRows.find(r => String(r[h] ?? "").trim() !== "");
+    sampleRow[h] = filaConValor ? filaConValor[h] : "";
+  });
+
+  return { headers, rawRows, sampleRow, headerRowIndex: idx };
+}
+
 function inicializarVistaMapeadorVisual() {
   const selEd = document.getElementById("mv-select-edificio");
   if (selEd) {
-    const codActivo = AppState.codigoEdificio || codigoEdificioActivoFusion || "4901";
-    selEd.innerHTML = listaCopropiedadesSuperadmin.map(c => `
-      <option value="${c.codigo}" ${c.codigo === codActivo ? 'selected' : ''}>[${c.codigo}] ${c.nombre}</option>
+    const modalSelVal = document.getElementById("modal-cm-select-edificio")?.value;
+    const codActivo = String(
+      codigoEdificioActivoFusion ||
+      (typeof codigoNuevoEdificioEnCreacion !== "undefined" ? codigoNuevoEdificioEnCreacion : "") ||
+      modalSelVal ||
+      AppState.codigoEdificio ||
+      "4901"
+    ).replace(/^cj_/, "").trim();
+
+    const lista = Array.isArray(listaCopropiedadesSuperadmin) ? [...listaCopropiedadesSuperadmin] : [];
+    const codigosExistentes = new Set(lista.map(c => String(c.codigo).trim()));
+    if (codActivo && !codigosExistentes.has(codActivo)) {
+      const copAct = typeof obtenerDatosCopropiedad === "function" ? obtenerDatosCopropiedad(codActivo) : null;
+      if (copAct) {
+        lista.unshift(copAct);
+      } else {
+        const nomTemp = (typeof codigoNuevoEdificioEnCreacion !== "undefined" && codigoNuevoEdificioEnCreacion === codActivo && typeof nombreNuevoEdificioEnCreacion !== "undefined" && nombreNuevoEdificioEnCreacion)
+          ? nombreNuevoEdificioEnCreacion
+          : (estadoMapeadorVisual.metadatosArchivo?.nombre || `Copropiedad #${codActivo}`);
+        lista.unshift({ id: `cj_${codActivo}`, codigo: codActivo, nombre: nomTemp });
+      }
+    }
+    selEd.innerHTML = lista.map(c => `
+      <option value="${escapeHtmlMapeador(c.codigo)}" ${String(c.codigo).trim() === codActivo ? 'selected' : ''}>[${escapeHtmlMapeador(c.codigo)}] ${escapeHtmlMapeador(c.nombre)}</option>
     `).join("");
-    estadoMapeadorVisual.edificioCodigo = selEd.value;
+    selEd.value = codActivo || selEd.value;
+    estadoMapeadorVisual.edificioCodigo = selEd.value || codActivo;
   }
 
   cargarPerfilesGuardadosEnSelect();
@@ -50154,7 +50489,14 @@ function inicializarVistaMapeadorVisual() {
 }
 
 function alCambiarEdificioMapeador(cod) {
-  estadoMapeadorVisual.edificioCodigo = cod;
+  const codLimpio = String(cod || "").replace(/^cj_/, "").trim();
+  estadoMapeadorVisual.edificioCodigo = codLimpio;
+  if (typeof codigoEdificioActivoFusion !== "undefined" && codLimpio) {
+    codigoEdificioActivoFusion = codLimpio;
+  }
+  if (typeof copropiedadCargaMasivaActiva !== "undefined" && codLimpio) {
+    copropiedadCargaMasivaActiva = codLimpio;
+  }
 }
 
 function cargarPerfilesGuardadosEnSelect() {
@@ -50172,15 +50514,26 @@ function cargarPerfilesGuardadosEnSelect() {
         <option value="propiedata">📱 Perfil Propiedata / PHPlus</option>
       `;
       const opcionesUser = Object.keys(perfiles).map(k => `
-        <option value="custom_${k}">⭐ ${k} (Guardado)</option>
+        <option value="custom_${escapeHtmlMapeador(k)}">⭐ ${escapeHtmlMapeador(k)} (Guardado)</option>
       `).join("");
       sel.innerHTML = opcionesBase + opcionesUser;
     }
   } catch(e) {}
 }
 
+function manejarDropArchivoMapeador(event) {
+  event.preventDefault();
+  const dz = document.getElementById("mv-dropzone");
+  if (dz) dz.classList.remove("border-teal-400", "bg-teal-950/20");
+  const file = event?.dataTransfer?.files?.[0];
+  if (file) {
+    cargarArchivoEnMapeadorVisual({ target: { files: [file] } });
+  }
+}
+
 async function cargarArchivoEnMapeadorVisual(event) {
-  const file = event?.target?.files?.[0];
+  const inputEl = event?.target;
+  const file = inputEl?.files?.[0];
   if (!file) return;
 
   mostrarToast(`Analizando archivo '${file.name}'...`);
@@ -50193,7 +50546,22 @@ async function cargarArchivoEnMapeadorVisual(event) {
       return;
     }
 
-    const workbook = XLSX.read(data, { type: "array" });
+    let workbook;
+    if (/\.(csv|txt)$/i.test(file.name)) {
+      let texto = new TextDecoder("utf-8").decode(data);
+      if (texto.includes("\uFFFD")) {
+        texto = new TextDecoder("windows-1252").decode(data);
+      }
+      const primerasLineas = texto.split(/\r?\n/).slice(0, 5).join("\n");
+      const countSemi = (primerasLineas.match(/;/g) || []).length;
+      const countTab = (primerasLineas.match(/\t/g) || []).length;
+      const countComma = (primerasLineas.match(/,/g) || []).length;
+      const delim = countTab > countSemi && countTab > countComma ? "\t" : (countSemi >= countComma && countSemi > 0 ? ";" : ",");
+      workbook = XLSX.read(texto, { type: "string", FS: delim });
+    } else {
+      workbook = XLSX.read(data, { type: "array" });
+    }
+
     estadoMapeadorVisual.workbook = workbook;
     estadoMapeadorVisual.sheetNames = workbook.SheetNames || [];
     estadoMapeadorVisual.activeSheet = estadoMapeadorVisual.sheetNames[0] || "";
@@ -50202,7 +50570,7 @@ async function cargarArchivoEnMapeadorVisual(event) {
     if (selHojas) {
       selHojas.disabled = false;
       selHojas.innerHTML = estadoMapeadorVisual.sheetNames.map(s => `
-        <option value="${s}" ${s === estadoMapeadorVisual.activeSheet ? 'selected' : ''}>${s}</option>
+        <option value="${escapeHtmlMapeador(s)}" ${s === estadoMapeadorVisual.activeSheet ? 'selected' : ''}>${escapeHtmlMapeador(s)}</option>
       `).join("");
     }
 
@@ -50210,6 +50578,10 @@ async function cargarArchivoEnMapeadorVisual(event) {
   } catch (err) {
     console.error("Error leyendo archivo en Mapeador:", err);
     mostrarToast("⚠️ Error al leer el archivo. Asegúrate que sea un Excel (.xlsx, .xls) o CSV válido.", true);
+  } finally {
+    if (inputEl && "value" in inputEl) {
+      try { inputEl.value = ""; } catch(e) {}
+    }
   }
 }
 
@@ -50218,37 +50590,69 @@ function cambiarHojaMapeadorVisual(sheetName) {
   procesarHojaActivaMapeador();
 }
 
-function procesarHojaActivaMapeador() {
+function cambiarFilaEncabezadoMapeador(rowIndexStr) {
+  const idx = parseInt(rowIndexStr, 10);
+  if (isNaN(idx) || !Array.isArray(estadoMapeadorVisual.raw2D) || estadoMapeadorVisual.raw2D.length === 0) return;
+  procesarHojaActivaMapeador(idx);
+}
+
+function procesarHojaActivaMapeador(headerRowOverride = null) {
   const wb = estadoMapeadorVisual.workbook;
   if (!wb || !estadoMapeadorVisual.activeSheet) return;
 
   const worksheet = wb.Sheets[estadoMapeadorVisual.activeSheet];
-  const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+  const rows2D = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
 
-  if (!jsonRows || jsonRows.length === 0) {
+  if (!rows2D || rows2D.length === 0) {
     mostrarToast(`⚠️ La hoja '${estadoMapeadorVisual.activeSheet}' no contiene filas con datos.`, true);
     return;
   }
 
-  estadoMapeadorVisual.rawRows = jsonRows;
-  estadoMapeadorVisual.sampleRow = jsonRows[0] || {};
-  estadoMapeadorVisual.headers = Object.keys(jsonRows[0] || {});
+  estadoMapeadorVisual.raw2D = rows2D;
+  const headerIdx = (headerRowOverride !== null && headerRowOverride !== undefined)
+    ? headerRowOverride
+    : detectarFilaEncabezadoMapeador(rows2D);
+
+  const parsed = construirFilasDesdeEncabezadoMapeador(rows2D, headerIdx);
+
+  if (!parsed.rawRows || parsed.rawRows.length === 0) {
+    mostrarToast(`⚠️ La hoja '${estadoMapeadorVisual.activeSheet}' no contiene filas de datos debajo de la fila ${headerIdx + 1}.`, true);
+    return;
+  }
+
+  estadoMapeadorVisual.headerRowIndex = parsed.headerRowIndex;
+  estadoMapeadorVisual.rawRows = parsed.rawRows;
+  estadoMapeadorVisual.sampleRow = parsed.sampleRow;
+  estadoMapeadorVisual.headers = parsed.headers;
+  estadoMapeadorVisual.metadatosArchivo = extraerMetadatosEdificioDesdeFilasMapeador(rows2D, parsed.headerRowIndex);
+
+  const selHeaderRow = document.getElementById("mv-select-header-row");
+  if (selHeaderRow) {
+    const maxPreviewRows = Math.min(rows2D.length, 25);
+    let optsH = "";
+    for (let i = 0; i < maxPreviewRows; i++) {
+      const previewTxt = (rows2D[i] || []).map(v => String(v ?? "").trim()).filter(Boolean).slice(0, 3).join(" | ").substring(0, 32);
+      optsH += `<option value="${i}" ${i === headerIdx ? "selected" : ""}>Fila ${i + 1}${previewTxt ? ` (${escapeHtmlMapeador(previewTxt)})` : ""}</option>`;
+    }
+    selHeaderRow.innerHTML = optsH;
+    selHeaderRow.value = String(headerIdx);
+  }
 
   const badgeBox = document.getElementById("mv-info-archivo-badge");
   if (badgeBox) badgeBox.classList.remove("hidden");
   const lblNombre = document.getElementById("mv-nombre-archivo");
   if (lblNombre) lblNombre.innerText = estadoMapeadorVisual.fileName;
   const lblFilas = document.getElementById("mv-conteo-filas");
-  if (lblFilas) lblFilas.innerText = `${jsonRows.length} filas leídas`;
+  if (lblFilas) lblFilas.innerText = `${parsed.rawRows.length} filas leídas`;
   const lblCols = document.getElementById("mv-conteo-cols");
-  if (lblCols) lblCols.innerText = `${estadoMapeadorVisual.headers.length} columnas detectadas`;
+  if (lblCols) lblCols.innerText = `${parsed.headers.length} columnas detectadas (Encabezado: Fila ${headerIdx + 1})`;
 
   document.getElementById("mv-seccion-mapeo")?.classList.remove("hidden");
   document.getElementById("mv-seccion-preview")?.classList.remove("hidden");
   document.getElementById("mv-seccion-acciones")?.classList.remove("hidden");
 
-  autoDetectarColumnasMapeador();
-  mostrarToast(`✓ '${estadoMapeadorVisual.fileName}' cargado. ${jsonRows.length} registros listos para mapear.`);
+  autoDetectarColumnasMapeador(false);
+  mostrarToast(`✓ '${estadoMapeadorVisual.fileName}' cargado. ${parsed.rawRows.length} registros listos para mapear.`);
 }
 
 function cargarMuestraDemoMapeador() {
@@ -50261,6 +50665,8 @@ function cargarMuestraDemoMapeador() {
     { "Nro_Predio": "301", "Torre_Sector": "Torre 1", "Titular_Copropietario": "ROBERTO MEJÍA RESTREPO", "Nit_Cedula": "70.123.456", "Celular_Contacto": "3187654321", "Email_Envio": "roberto.mejia@empresa.com", "Ponderado_Ley675": "1.500", "Expensa_Mensual": 420000, "Deuda_Vencida": 0, "Mora_Intereses": 0 }
   ];
 
+  estadoMapeadorVisual.raw2D = [];
+  estadoMapeadorVisual.headerRowIndex = 0;
   estadoMapeadorVisual.rawRows = demoRows;
   estadoMapeadorVisual.sampleRow = demoRows[0];
   estadoMapeadorVisual.headers = Object.keys(demoRows[0]);
@@ -50283,43 +50689,112 @@ function cargarMuestraDemoMapeador() {
   document.getElementById("mv-seccion-preview")?.classList.remove("hidden");
   document.getElementById("mv-seccion-acciones")?.classList.remove("hidden");
 
-  autoDetectarColumnasMapeador();
+  autoDetectarColumnasMapeador(false);
   mostrarToast("✓ Muestra Demo cargada con columnas personalizadas para probar el Mapeador.");
 }
 
-function autoDetectarColumnasMapeador() {
+function autoDetectarColumnasMapeador(desdeBoton = false) {
+  let headers = Array.isArray(estadoMapeadorVisual.headers) ? estadoMapeadorVisual.headers : [];
+
+  if (headers.length === 0 || !Array.isArray(estadoMapeadorVisual.rawRows) || estadoMapeadorVisual.rawRows.length === 0) {
+    if (desdeBoton) {
+      mostrarToast("⚠️ Primero carga un archivo Excel o CSV en el Paso 1.", true);
+    }
+    return;
+  }
+
+  // Si el usuario pulsa Auto-Reasignar sobre una hoja que tenía encabezados vacíos/título, re-escanear fila de encabezados
+  if (desdeBoton && Array.isArray(estadoMapeadorVisual.raw2D) && estadoMapeadorVisual.raw2D.length > 1) {
+    const vacios = headers.filter(h => esHeaderVacioMapeador(h) || /^Columna \d+$/i.test(String(h))).length;
+    if (vacios >= Math.ceil(headers.length / 2)) {
+      const mejorIdx = detectarFilaEncabezadoMapeador(estadoMapeadorVisual.raw2D);
+      if (mejorIdx !== estadoMapeadorVisual.headerRowIndex) {
+        procesarHojaActivaMapeador(mejorIdx);
+        mostrarToast(`✨ Fila ${mejorIdx + 1} detectada como encabezado y columnas reasignadas.`);
+        return;
+      }
+    }
+  }
+
   estadoMapeadorVisual.mapping = {};
-  const headers = estadoMapeadorVisual.headers;
+  const headersNorm = headers.map(h => ({
+    raw: h,
+    norm: normalizarTextoMapeador(h),
+    tokens: normalizarTextoMapeador(h).split(" ").filter(Boolean)
+  })).filter(item => item.norm && !esHeaderVacioMapeador(item.raw));
+
+  const usadas = new Set();
 
   CAMPOS_DESTINO_MAPEADOR.forEach(campo => {
     let mejorMatch = "";
+    const synsNorm = campo.sinonimos.map(s => normalizarTextoMapeador(s)).filter(Boolean);
 
-    for (const syn of campo.sinonimos) {
-      const match = headers.find(h => h.toUpperCase().trim() === syn);
-      if (match) {
-        mejorMatch = match;
+    // 1. Coincidencia exacta normalizada
+    for (const syn of synsNorm) {
+      const found = headersNorm.find(h => !usadas.has(h.raw) && h.norm === syn);
+      if (found) {
+        mejorMatch = found.raw;
         break;
       }
     }
 
+    // 2. Coincidencia por palabra/token completo
     if (!mejorMatch) {
-      for (const syn of campo.sinonimos) {
-        const match = headers.find(h => {
-          const upper = h.toUpperCase().trim();
-          return upper.includes(syn) || syn.includes(upper);
+      for (const syn of synsNorm) {
+        const synTokens = syn.split(" ");
+        const found = headersNorm.find(h => {
+          if (usadas.has(h.raw)) return false;
+          // Evitar asignar "TOTAL CARTERA" como saldo anterior si ya está mapeada la cuota del mes
+          if (campo.id === "saldoPendiente" && estadoMapeadorVisual.mapping.admon && /^TOTAL\b/.test(h.norm)) return false;
+          if (synTokens.length === 1) return h.tokens.includes(syn);
+          return h.norm.includes(syn);
         });
-        if (match) {
-          mejorMatch = match;
+        if (found) {
+          mejorMatch = found.raw;
           break;
         }
       }
     }
 
+    // 3. Coincidencia parcial segura (solo sinónimos >= 4 caracteres para evitar falsos positivos como CC en DIRECCION)
+    if (!mejorMatch) {
+      for (const syn of synsNorm) {
+        if (syn.length < 4) continue;
+        const found = headersNorm.find(h => {
+          if (usadas.has(h.raw)) return false;
+          if (campo.id === "saldoPendiente" && estadoMapeadorVisual.mapping.admon && /^TOTAL\b/.test(h.norm)) return false;
+          return h.norm.includes(syn) || (h.norm.length >= 4 && syn.includes(h.norm));
+        });
+        if (found) {
+          mejorMatch = found.raw;
+          break;
+        }
+      }
+    }
+
+    if (mejorMatch) usadas.add(mejorMatch);
     estadoMapeadorVisual.mapping[campo.id] = mejorMatch || "";
   });
 
+  const selPerfil = document.getElementById("mv-select-perfil");
+  if (selPerfil) selPerfil.value = "auto";
+
   renderizarTablaMapeador();
   renderizarPrevisualizacionMapeador();
+
+  if (desdeBoton) {
+    const totalAsignados = Object.values(estadoMapeadorVisual.mapping).filter(Boolean).length;
+    const grid = document.getElementById("mv-grid-mapeo");
+    if (grid) {
+      grid.classList.add("ring-2", "ring-teal-400/70", "rounded-xl");
+      setTimeout(() => grid.classList.remove("ring-2", "ring-teal-400/70", "rounded-xl"), 900);
+    }
+    if (totalAsignados > 0) {
+      mostrarToast(`✨ Auto-Reasignación completada: ${totalAsignados} columnas asignadas automáticamente.`);
+    } else {
+      mostrarToast("⚠️ No se detectaron coincidencias automáticas. Cambia la fila de encabezados o selecciona las columnas manualmente.", true);
+    }
+  }
 }
 
 function renderizarTablaMapeador() {
@@ -50338,12 +50813,12 @@ function renderizarTablaMapeador() {
     const filasHtml = camposDeCat.map(campo => {
       const colSeleccionada = estadoMapeadorVisual.mapping[campo.id] || "";
       const valorMuestra = colSeleccionada && estadoMapeadorVisual.sampleRow ? estadoMapeadorVisual.sampleRow[colSeleccionada] : "";
-      const muestraTexto = valorMuestra !== undefined && valorMuestra !== "" ? `Fila 1: "${String(valorMuestra).substring(0, 25)}"` : "Sin valor";
+      const muestraTexto = valorMuestra !== undefined && valorMuestra !== "" ? `Muestra: "${escapeHtmlMapeador(String(valorMuestra).substring(0, 25))}"` : "Sin valor";
 
       const opciones = [
         `<option value="">-- No Asignar / Dejar Vacío --</option>`,
         ...estadoMapeadorVisual.headers.map(h => `
-          <option value="${h}" ${h === colSeleccionada ? 'selected' : ''}>${h}</option>
+          <option value="${escapeHtmlMapeador(h)}" ${h === colSeleccionada ? 'selected' : ''}>${escapeHtmlMapeador(h)}</option>
         `)
       ].join("");
 
@@ -50389,13 +50864,7 @@ function renderizarTablaMapeador() {
 
 function alCambiarMapeoCampo(campoId, columnaSeleccionada) {
   estadoMapeadorVisual.mapping[campoId] = columnaSeleccionada;
-
-  const lblMuestra = document.getElementById(`mv-sample-${campoId}`);
-  if (lblMuestra) {
-    const val = columnaSeleccionada && estadoMapeadorVisual.sampleRow ? estadoMapeadorVisual.sampleRow[columnaSeleccionada] : "";
-    lblMuestra.innerText = val !== undefined && val !== "" ? `Fila 1: "${String(val).substring(0, 25)}"` : "Sin valor";
-  }
-
+  renderizarTablaMapeador();
   renderizarPrevisualizacionMapeador();
 }
 
@@ -50415,36 +50884,53 @@ function renderizarPrevisualizacionMapeador() {
   const colCoef = map.coeficiente;
   const colAdmon = map.admon;
   const colSaldo = map.saldoPendiente;
+  const colInteres = map.interes;
+  const colExtra = map.extra;
+  const colOtros = map.otros;
   const colTel = map.telefono;
   const colEmail = map.email;
 
   let totalUnidades = 0;
+  let filasTotalesOmitidas = 0;
   let sumaCoef = 0;
   let totalCuota = 0;
   let totalCartera = 0;
 
-  const filasMapeadas = rows.map(r => {
-    const apto = colApto ? String(r[colApto] || "").trim() : "";
+  const filasMapeadas = [];
+  rows.forEach(r => {
+    const apto = colApto ? String(r[colApto] ?? "").trim() : "";
+    const propRaw = colProp ? String(r[colProp] ?? "").trim() : "";
+    if (colApto && esFilaResumenOTotalMapeador(apto, propRaw)) {
+      if (apto) filasTotalesOmitidas++;
+      return;
+    }
     if (apto) totalUnidades++;
 
-    const prop = colProp ? String(r[colProp] || "").trim() : `PROPIETARIO ${apto}`;
-    const coef = colCoef ? (parseFloat(String(r[colCoef] || 0).replace("%", "").replace(",", ".")) || 0) : 0;
+    const prop = propRaw || (apto ? `PROPIETARIO ${apto}` : "");
+    const coef = colCoef ? parseNumeroMapeador(r[colCoef], true) : 0;
     sumaCoef += coef;
 
-    const admon = colAdmon ? (parseFloat(String(r[colAdmon] || 0).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
+    const admon = colAdmon ? parseNumeroMapeador(r[colAdmon], false) : 0;
     totalCuota += admon;
 
-    const saldo = colSaldo ? (parseFloat(String(r[colSaldo] || 0).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
-    totalCartera += saldo;
+    const saldo = colSaldo ? parseNumeroMapeador(r[colSaldo], false) : 0;
+    const interes = colInteres ? parseNumeroMapeador(r[colInteres], false) : 0;
+    const extra = colExtra ? parseNumeroMapeador(r[colExtra], false) : 0;
+    const otros = colOtros ? parseNumeroMapeador(r[colOtros], false) : 0;
+    totalCartera += (saldo + interes);
 
-    const tel = colTel ? String(r[colTel] || "").trim() : "";
-    const email = colEmail ? String(r[colEmail] || "").trim() : "";
+    const tel = colTel ? String(r[colTel] ?? "").trim() : "";
+    const email = colEmail ? String(r[colEmail] ?? "").trim() : "";
+    const totalFila = admon + saldo + interes + extra + otros;
 
-    return { apto, prop, coef, admon, saldo, tel, email };
+    filasMapeadas.push({ apto, prop, coef, admon, saldo, interes, otros, totalFila, tel, email });
   });
 
   const kpiU = document.getElementById("mv-kpi-unidades");
-  if (kpiU) kpiU.innerText = `${totalUnidades} Aptos`;
+  if (kpiU) {
+    kpiU.innerText = `${totalUnidades} Aptos`;
+    kpiU.title = filasTotalesOmitidas > 0 ? `${filasTotalesOmitidas} fila(s) de totales omitidas automáticamente` : "";
+  }
 
   const kpiQuorum = document.getElementById("mv-kpi-quorum");
   if (kpiQuorum) {
@@ -50471,36 +50957,40 @@ function renderizarPrevisualizacionMapeador() {
         <th class="py-2 px-3 text-right">COEFICIENTE (%)</th>
         <th class="py-2 px-3 text-right">CUOTA ADMÓN</th>
         <th class="py-2 px-3 text-right">SALDO MORA</th>
-        <th class="py-2 px-3">TELÉFONO</th>
-        <th class="py-2 px-3">EMAIL</th>
+        <th class="py-2 px-3 text-right">TOTAL CARTERA</th>
+        <th class="py-2 px-3">CONTACTO</th>
       </tr>
     `;
   }
 
   const tbody = document.getElementById("mv-tbody-preview");
   if (tbody) {
-    const previewRows = filasMapeadas.filter(f => f.apto).slice(0, 8);
+    const previewRows = filasMapeadas.filter(f => f.apto).slice(0, 15);
     if (previewRows.length === 0) {
       tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 font-sans text-xs">Por favor mapea al menos la columna del <strong>Apartamento / Unidad</strong> para ver la previsualización.</td></tr>`;
     } else {
-      tbody.innerHTML = previewRows.map(f => `
+      let htmlRows = previewRows.map(f => `
         <tr class="hover:bg-slate-800/40 transition-colors">
-          <td class="py-1.5 px-3 font-bold text-white">${f.apto}</td>
-          <td class="py-1.5 px-3 truncate max-w-[160px] text-slate-200">${f.prop}</td>
+          <td class="py-1.5 px-3 font-bold text-white">${escapeHtmlMapeador(f.apto)}</td>
+          <td class="py-1.5 px-3 truncate max-w-[180px] text-slate-200">${escapeHtmlMapeador(f.prop)}</td>
           <td class="py-1.5 px-3 text-right text-emerald-400 font-mono">${f.coef > 0 ? f.coef.toFixed(3) + '%' : '--'}</td>
-          <td class="py-1.5 px-3 text-right text-sky-300 font-mono">${f.admon > 0 ? '$' + Math.round(f.admon).toLocaleString('es-CO') : '$0'}</td>
-          <td class="py-1.5 px-3 text-right ${f.saldo > 0 ? 'text-rose-400 font-bold' : 'text-slate-400'} font-mono">${f.saldo > 0 ? '$' + Math.round(f.saldo).toLocaleString('es-CO') : '$0'}</td>
-          <td class="py-1.5 px-3 text-slate-400">${f.tel || '--'}</td>
-          <td class="py-1.5 px-3 text-slate-400 truncate max-w-[140px]">${f.email || '--'}</td>
+          <td class="py-1.5 px-3 text-right text-sky-300 font-mono">${f.admon !== 0 ? '$' + Math.round(f.admon).toLocaleString('es-CO') : '$0'}</td>
+          <td class="py-1.5 px-3 text-right ${(f.saldo + f.interes) > 0 ? 'text-rose-400 font-bold' : 'text-slate-400'} font-mono">${(f.saldo + f.interes) !== 0 ? '$' + Math.round(f.saldo + f.interes).toLocaleString('es-CO') : '$0'}</td>
+          <td class="py-1.5 px-3 text-right text-amber-300 font-bold font-mono">$${Math.round(f.totalFila).toLocaleString('es-CO')}</td>
+          <td class="py-1.5 px-3 text-slate-400 truncate max-w-[140px]">${escapeHtmlMapeador(f.tel || f.email || '--')}</td>
         </tr>
       `).join("");
+      if (filasTotalesOmitidas > 0) {
+        htmlRows += `<tr class="bg-teal-950/30"><td colspan="7" class="py-1.5 px-3 text-[11px] text-teal-300 font-sans">✓ Se excluyeron automáticamente <strong>${filasTotalesOmitidas}</strong> fila(s) de totales/subtotales del archivo para evitar duplicar saldos.</td></tr>`;
+      }
+      tbody.innerHTML = htmlRows;
     }
   }
 }
 
 function aplicarPerfilMapeo(perfilId) {
   if (perfilId === "auto") {
-    autoDetectarColumnasMapeador();
+    autoDetectarColumnasMapeador(true);
     return;
   }
 
@@ -50564,10 +51054,13 @@ function aplicarPerfilMapeo(perfilId) {
   estadoMapeadorVisual.mapping = {};
 
   CAMPOS_DESTINO_MAPEADOR.forEach(campo => {
-    const syns = preset[campo.id] || campo.sinonimos;
+    const syns = (preset[campo.id] || campo.sinonimos).map(s => normalizarTextoMapeador(s));
     let match = "";
     for (const syn of syns) {
-      match = headers.find(h => h.toUpperCase().trim() === syn || h.toUpperCase().includes(syn));
+      match = headers.find(h => {
+        const nh = normalizarTextoMapeador(h);
+        return nh === syn || (syn.length >= 4 && nh.includes(syn));
+      });
       if (match) break;
     }
     estadoMapeadorVisual.mapping[campo.id] = match || "";
@@ -50607,32 +51100,50 @@ function enviarMapeadorAFusion3en1() {
   }
 
   const unidadesFusion = rows.map(r => {
-    const apto = String(r[map.apto] || "").trim();
-    if (!apto) return null;
+    const apto = String(r[map.apto] ?? "").trim();
+    const propRaw = map.propietario && r[map.propietario] ? String(r[map.propietario]).trim() : "";
+    if (!apto || esFilaResumenOTotalMapeador(apto, propRaw)) return null;
 
     const bloq = map.bloque && r[map.bloque] ? String(r[map.bloque]).trim() : "01";
-    const prop = map.propietario && r[map.propietario] ? String(r[map.propietario]).trim() : `PROPIETARIO APTO ${apto}`;
+    const prop = propRaw || `PROPIETARIO APTO ${apto}`;
     const cc = map.cc && r[map.cc] ? String(r[map.cc]).trim() : "";
     const tel = map.telefono && r[map.telefono] ? String(r[map.telefono]).trim() : "";
     const email = map.email && r[map.email] ? String(r[map.email]).trim() : "";
-    const coef = map.coeficiente && r[map.coeficiente] ? (parseFloat(String(r[map.coeficiente]).replace("%", "").replace(",", ".")) || 0) : 0;
-    const admon = map.admon && r[map.admon] ? (parseFloat(String(r[map.admon]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
-    const saldo = map.saldoPendiente && r[map.saldoPendiente] ? (parseFloat(String(r[map.saldoPendiente]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
+    const coef = map.coeficiente ? parseNumeroMapeador(r[map.coeficiente], true) : 0;
+    const admon = map.admon ? parseNumeroMapeador(r[map.admon], false) : 0;
+    const saldo = map.saldoPendiente ? parseNumeroMapeador(r[map.saldoPendiente], false) : 0;
+    const interes = map.interes ? parseNumeroMapeador(r[map.interes], false) : 0;
+    const extra = map.extra ? parseNumeroMapeador(r[map.extra], false) : 0;
+    const otros = map.otros ? parseNumeroMapeador(r[map.otros], false) : 0;
+    const totalNum = admon + saldo + interes + extra + otros;
 
     return {
       unidad: apto, apto, bloque: bloq, bloq, propietario: prop, cc, telefono: tel, email,
       coefNum: coef, coeficiente: coef > 0 ? (coef.toFixed(3) + "%") : "0.000%",
-      admon, admonFmt: "$" + Math.round(admon).toLocaleString("es-CO"),
-      saldoPendiente: "$" + Math.round(saldo).toLocaleString("es-CO"),
-      totalNum: admon + saldo,
-      totalPagar: "$" + Math.round(admon + saldo).toLocaleString("es-CO"),
-      estado: saldo > 0 ? "En Mora" : "Al Día"
+      admon, actual: admon, admona: admon, admonFmt: "$" + Math.round(admon).toLocaleString("es-CO"),
+      pend: saldo, admonp: saldo, saldoPendiente: "$" + Math.round(saldo).toLocaleString("es-CO"),
+      interes, intp: interes, inta: 0, extra, extraa: extra, otros, otrosa: otros,
+      total: totalNum, totalNum,
+      totalPagar: "$" + Math.round(totalNum).toLocaleString("es-CO"),
+      estado: (saldo + interes) > 0 ? "En Mora" : "Al Día"
     };
   }).filter(Boolean);
 
   if (unidadesFusion.length === 0) {
     mostrarToast("⚠️ No se extrajeron unidades válidas del archivo.", true);
     return;
+  }
+
+  const meta = estadoMapeadorVisual.metadatosArchivo || {};
+  const codDest = String(document.getElementById("mv-select-edificio")?.value || estadoMapeadorVisual.edificioCodigo || codigoEdificioActivoFusion || "").replace(/^cj_/, "").trim();
+  if (codDest && estadoFusion3en1.edificio) {
+    estadoFusion3en1.edificio.codigo = codDest;
+    if (meta.nombre && (!estadoFusion3en1.edificio.nombre || /^Copropiedad #|^Nueva Copropiedad/i.test(estadoFusion3en1.edificio.nombre))) {
+      estadoFusion3en1.edificio.nombre = meta.nombre;
+    }
+    if (meta.nit && !estadoFusion3en1.edificio.nit) estadoFusion3en1.edificio.nit = meta.nit;
+    if (meta.direccion && !estadoFusion3en1.edificio.direccion) estadoFusion3en1.edificio.direccion = meta.direccion;
+    if (meta.telefono && !estadoFusion3en1.edificio.telefono) estadoFusion3en1.edificio.telefono = meta.telefono;
   }
 
   estadoFusion3en1.unidades = unidadesFusion;
@@ -50653,12 +51164,60 @@ async function ejecutarCargaMapeadorVisual() {
     return;
   }
 
-  const cod = estadoMapeadorVisual.edificioCodigo || AppState.codigoEdificio || "4901";
-  const cop = listaCopropiedadesSuperadmin.find(c => c.codigo === cod || c.id === cod || c.id === `cj_${cod}`);
+  const selEdVal = document.getElementById("mv-select-edificio")?.value;
+  const cod = String(selEdVal || estadoMapeadorVisual.edificioCodigo || codigoEdificioActivoFusion || AppState.codigoEdificio || "4901").replace(/^cj_/, "").trim();
+  const meta = estadoMapeadorVisual.metadatosArchivo || {};
+
+  let cop = listaCopropiedadesSuperadmin.find(c => String(c.codigo).trim() === cod || c.id === cod || c.id === `cj_${cod}`);
 
   if (!cop) {
-    mostrarToast(`⚠️ Copropiedad #${cod} no encontrada.`, true);
-    return;
+    const copData = (typeof obtenerDatosCopropiedad === "function") ? obtenerDatosCopropiedad(cod) : null;
+    if (copData) {
+      cop = { ...copData };
+      listaCopropiedadesSuperadmin.unshift(cop);
+    } else {
+      const nomBase = (typeof codigoNuevoEdificioEnCreacion !== "undefined" && codigoNuevoEdificioEnCreacion === cod && typeof nombreNuevoEdificioEnCreacion !== "undefined" && nombreNuevoEdificioEnCreacion)
+        ? nombreNuevoEdificioEnCreacion
+        : (meta.nombre || `Copropiedad #${cod}`);
+      cop = {
+        id: `cj_${cod}`,
+        codigo: cod,
+        nombre: nomBase,
+        tipo: "Propiedad Horizontal",
+        nit: meta.nit || "900.000.000-0",
+        direccion: meta.direccion || "Dirección Oficial",
+        ciudad: "Medellín • Antioquia",
+        telefono: meta.telefono || "",
+        email: `administracion${cod}@lefacturamos.com`,
+        banco: "Bancolombia",
+        tipoCuenta: "Ahorros",
+        cuenta: "",
+        breb: `BREB-${cod}`,
+        pasarela: `Wompi (pub_${cod})`,
+        codigoAdmin: `ADM-${cod}`,
+        administrador: "Administrador Designado",
+        passwordAdmin: "Admin123*",
+        interesMora: "2.16%",
+        estado: "A Paz y Salvo",
+        bloqueadoMora: false,
+        unidades: []
+      };
+      listaCopropiedadesSuperadmin.unshift(cop);
+    }
+  }
+
+  // Enriquecer metadatos vacíos o genéricos con los extraídos del encabezado del Excel
+  if (meta.nombre && (!cop.nombre || /^Copropiedad #|^Nueva Copropiedad/i.test(cop.nombre))) {
+    cop.nombre = meta.nombre;
+  }
+  if (meta.nit && (!cop.nit || cop.nit === "900.000.000-0" || cop.nit === "900.842.119-4")) {
+    cop.nit = meta.nit;
+  }
+  if (meta.direccion && (!cop.direccion || /^Dirección Oficial|^Calle 100 # 15 - 20|^Sede /i.test(cop.direccion))) {
+    cop.direccion = meta.direccion;
+  }
+  if (meta.telefono && !cop.telefono) {
+    cop.telefono = meta.telefono;
   }
 
   const rows = estadoMapeadorVisual.rawRows || [];
@@ -50667,50 +51226,54 @@ async function ejecutarCargaMapeadorVisual() {
     return;
   }
 
-  mostrarToast(`Sincronizando ${rows.length} registros mapeados con '${cop.nombre}'...`);
+  mostrarToast(`Sincronizando registros mapeados con '${cop.nombre}' (#${cop.codigo})...`);
 
   let unidades = [];
   let sumaCoef = 0;
   let totalCarteraMora = 0;
   let totalFacturacionMes = 0;
+  let totalGeneralMes = 0;
 
   rows.forEach(r => {
-    const apto = String(r[map.apto] || "").trim();
-    if (!apto) return;
+    const apto = String(r[map.apto] ?? "").trim();
+    const propRaw = map.propietario && r[map.propietario] ? String(r[map.propietario]).trim() : "";
+    if (!apto || esFilaResumenOTotalMapeador(apto, propRaw)) return;
 
     const bloq = map.bloque && r[map.bloque] ? String(r[map.bloque]).trim() : "01";
-    const prop = map.propietario && r[map.propietario] ? String(r[map.propietario]).trim() : `PROPIETARIO APTO ${apto}`;
+    const prop = propRaw || `PROPIETARIO APTO ${apto}`;
     const cc = map.cc && r[map.cc] ? String(r[map.cc]).trim() : "";
     const tel = map.telefono && r[map.telefono] ? String(r[map.telefono]).trim() : "";
     const email = map.email && r[map.email] ? String(r[map.email]).trim() : "";
-    const tipo = map.tipo && r[map.tipo] ? String(r[map.tipo]).trim() : "APTO";
+    const tipo = map.tipo && r[map.tipo] ? String(r[map.tipo]).trim() : (/^LOCAL/i.test(apto) ? "LOCAL" : "APTO");
     const ubicacion = map.ubicacion && r[map.ubicacion] ? String(r[map.ubicacion]).trim() : "";
 
-    const coef = map.coeficiente && r[map.coeficiente] ? (parseFloat(String(r[map.coeficiente]).replace("%", "").replace(",", ".")) || 0) : 0;
+    const coef = map.coeficiente ? parseNumeroMapeador(r[map.coeficiente], true) : 0;
     sumaCoef += coef;
 
-    const admon = map.admon && r[map.admon] ? (parseFloat(String(r[map.admon]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
+    const admon = map.admon ? parseNumeroMapeador(r[map.admon], false) : 0;
     totalFacturacionMes += admon;
 
-    const saldo = map.saldoPendiente && r[map.saldoPendiente] ? (parseFloat(String(r[map.saldoPendiente]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
-    totalCarteraMora += saldo;
+    const saldo = map.saldoPendiente ? parseNumeroMapeador(r[map.saldoPendiente], false) : 0;
+    const interes = map.interes ? parseNumeroMapeador(r[map.interes], false) : 0;
+    totalCarteraMora += (saldo + interes);
 
-    const interes = map.interes && r[map.interes] ? (parseFloat(String(r[map.interes]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
-    const extra = map.extra && r[map.extra] ? (parseFloat(String(r[map.extra]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
-    const otros = map.otros && r[map.otros] ? (parseFloat(String(r[map.otros]).replace(/\$|\.|\s/g, "").replace(",", ".")) || 0) : 0;
+    const extra = map.extra ? parseNumeroMapeador(r[map.extra], false) : 0;
+    const otros = map.otros ? parseNumeroMapeador(r[map.otros], false) : 0;
     const fac = map.fac && r[map.fac] ? String(r[map.fac]).trim() : "";
 
     const totalNum = admon + saldo + interes + extra + otros;
+    totalGeneralMes += totalNum;
 
     unidades.push({
       unidad: apto, apto, bloque: bloq, bloq, propietario: prop, cc, telefono: tel, email, tipo, ubicacion, fac,
       coefNum: coef, coeficiente: coef > 0 ? (coef.toFixed(3) + "%") : "0.000%",
-      admon, admonFmt: "$" + Math.round(admon).toLocaleString("es-CO"),
-      interes, interesFmt: "$" + Math.round(interes).toLocaleString("es-CO"),
-      extra, extraFmt: "$" + Math.round(extra).toLocaleString("es-CO"),
-      otros, otrosFmt: "$" + Math.round(otros).toLocaleString("es-CO"),
-      saldoPendiente: "$" + Math.round(saldo).toLocaleString("es-CO"),
-      totalNum, totalPagar: "$" + Math.round(totalNum).toLocaleString("es-CO"),
+      admon, actual: admon, admona: admon, admonFmt: "$" + Math.round(admon).toLocaleString("es-CO"),
+      pend: saldo, admonp: saldo, saldoPendiente: "$" + Math.round(saldo).toLocaleString("es-CO"),
+      interes, intp: interes, inta: 0, interesFmt: "$" + Math.round(interes).toLocaleString("es-CO"),
+      extra, extraa: extra, extraFmt: "$" + Math.round(extra).toLocaleString("es-CO"),
+      otros, otrosa: otros, otrosFmt: "$" + Math.round(otros).toLocaleString("es-CO"),
+      valpag: 0,
+      total: totalNum, totalNum, totalPagar: "$" + Math.round(totalNum).toLocaleString("es-CO"),
       estado: (saldo + interes) > 0 ? "En Mora" : "Al Día"
     });
   });
@@ -50732,39 +51295,75 @@ async function ejecutarCargaMapeadorVisual() {
   cop.inmueblesCount = unidades.length;
   cop.inmueblesOcupados = unidades.length;
   cop.censoCount = unidades.length;
+  cop.coeficienteTotal = sumaCoef > 0 ? (sumaCoef.toFixed(3) + "%") : "0.000%";
   cop.recaudoTotal = "$" + Math.round(totalFacturacionMes).toLocaleString("es-CO");
   cop.carteraPendiente = "$" + Math.round(totalCarteraMora).toLocaleString("es-CO");
+  cop.totalFinalEdificio = "$" + Math.round(totalGeneralMes).toLocaleString("es-CO");
+
+  if (typeof window !== "undefined") {
+    if (!Array.isArray(window._edificiosCreadosEnSesion)) window._edificiosCreadosEnSesion = [];
+    if (!window._edificiosCreadosEnSesion.includes(cop.codigo)) window._edificiosCreadosEnSesion.push(cop.codigo);
+  }
+
+  if (typeof guardarCopropiedadGlobal === "function") {
+    await guardarCopropiedadGlobal(cop, unidades);
+  } else {
+    try {
+      localStorage.setItem("lefacturamos_copropiedades_custom", JSON.stringify(listaCopropiedadesSuperadmin));
+    } catch(e) {}
+  }
 
   try {
-    localStorage.setItem("lefacturamos_copropiedades_custom", JSON.stringify(listaCopropiedadesSuperadmin));
-  } catch(e) {}
-
-  try {
-    const urlApi = (typeof getApiBaseUrl === "function") ? getApiBaseUrl() : "http://127.0.0.1:8000";
-    await fetch(`${urlApi}/api/conjuntos`, {
+    const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl)
+      ? AppState.apiBaseUrl
+      : ((typeof getApiBaseUrl === "function") ? getApiBaseUrl() : "");
+    await fetch(`${urlApi}/api/conjuntos/fusionar-3-en-1`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         codigo: cop.codigo,
-        nombre: cop.nombre,
-        tipo: cop.tipo || "Propiedad Horizontal",
-        nit: cop.nit,
-        direccion: cop.direccion,
-        telefono: cop.telefono,
-        email: cop.email,
-        banco: cop.banco,
-        tipo_cuenta: cop.tipoCuenta,
-        numero_cuenta: cop.cuenta,
-        titular_cuenta: cop.administrador || cop.nombre,
-        bre_b_codigo_entidad: cop.breb || `BREB-${cop.codigo}`
+        datos_edificio: {
+          nombre: cop.nombre,
+          nit: cop.nit || "",
+          direccion: cop.direccion || "",
+          banco: cop.banco || "",
+          tipoCuenta: cop.tipoCuenta || "Ahorros",
+          cuenta: cop.cuenta || "",
+          administrador: cop.administrador || "",
+          telefono: cop.telefono || "",
+          email: cop.email || ""
+        },
+        datos_inmuebles: unidades,
+        datos_cartera: unidades
       })
     });
   } catch(e) {}
 
-  if (AppState.codigoEdificio === cop.codigo) {
-    AppState.unidades = unidades;
-    actualizarDashboardAdministrador();
-    actualizarTablaApartamentos();
+  AppState.codigoEdificio = cop.codigo;
+  AppState.conjuntoId = cop.id || `cj_${cop.codigo}`;
+  AppState.nombreEdificio = cop.nombre;
+  AppState.unidades = unidades;
+  if (typeof copropiedadCargaMasivaActiva !== "undefined") copropiedadCargaMasivaActiva = cop.codigo;
+  if (typeof codigoEdificioActivoFusion !== "undefined") codigoEdificioActivoFusion = cop.codigo;
+  if (typeof edificioFiltroCodigoSuperadmin !== "undefined") edificioFiltroCodigoSuperadmin = cop.codigo;
+
+  if (typeof actualizarTodosLosSelectsDeCopropiedad === "function") {
+    actualizarTodosLosSelectsDeCopropiedad(cop.codigo);
+  }
+  if (typeof cambiarConjuntoActivo === "function") {
+    cambiarConjuntoActivo(cop.id || cop.codigo);
+  }
+  if (typeof renderizarCopropiedadesSuperadmin === "function") {
+    renderizarCopropiedadesSuperadmin();
+  }
+  if (typeof renderizarInventarioInmuebles === "function") {
+    renderizarInventarioInmuebles();
+  }
+  if (typeof renderizarDirectorioResidentes === "function") {
+    renderizarDirectorioResidentes();
+  }
+  if (typeof renderizarBaseSaldosMatriz === "function") {
+    renderizarBaseSaldosMatriz();
   }
 
   const m = document.getElementById("modal-importar-excel-edificio");
@@ -67316,6 +67915,27 @@ function cerrarModalEstudioCuentaHistorico() {
   if (modal) modal.classList.add("hidden");
 }
 
+function _obtenerNotasDescMes(meses, idx) {
+  const m = meses[idx];
+  if (!m) return 0;
+  if (m.notas_desc !== undefined && m.notas_desc !== null) {
+    return Number(m.notas_desc || 0);
+  }
+  if (idx + 1 >= meses.length) return 0;
+  const valTot = Number(m.total || 0);
+  const mSig = meses[idx + 1];
+  const pendSig = mSig.total_pendiente_ant !== undefined && mSig.total_pendiente_ant !== null
+    ? Number(mSig.total_pendiente_ant || 0)
+    : (
+      Number(mSig.pend_puro || 0) + Number(mSig.interes_anterior || 0) +
+      Number(mSig.otros_anterior || 0) + Number(mSig.extra_anterior || 0) +
+      Number(mSig.multa_anterior || 0) + Number(mSig.serpub_anterior || 0) +
+      Number(mSig.serv_anterior || 0) + Number(mSig.notas_anterior || 0)
+    );
+  const pagoVirtual = valTot - pendSig;
+  return Number(m.valpag || 0) - pagoVirtual;
+}
+
 function descargarExcelEstudioHistorico(tipoParam) {
   const d = currentEstudioHistoricoData;
   const meses = window.currentEstudioHistoricoMesesFiltrados || (d && d.meses);
@@ -67361,7 +67981,7 @@ function descargarExcelEstudioHistorico(tipoParam) {
     agregarEncabezado(pageNum);
     let itemsEnPagina = 0;
 
-    meses.forEach(m => {
+    meses.forEach((m, idx) => {
       if (itemsEnPagina >= 11) {
         pageNum++;
         filasExcel.push([]);
@@ -67402,7 +68022,7 @@ function descargarExcelEstudioHistorico(tipoParam) {
       const totNd = pendNd + actNd;
       const valTot = Number(m.total || (totAdmon + totInt + totOtr + totExt + totMul + totSp + totSrv + totNd));
       const pagos = Number(m.valpag || 0);
-      const desc = Number(m.valdesc || 0);
+      const desc = _obtenerNotasDescMes(meses, idx);
 
       // 1. Fila Pendiente (sin columna B vacía)
       filasExcel.push([
@@ -67666,7 +68286,7 @@ function imprimirEstudioHistorico(tipoParam) {
     if (chunks.length === 0) chunks.push([]);
 
     const pagesHtml = chunks.map((chunk, pageIdx) => {
-      const rowsHtml = chunk.map(m => {
+      const rowsHtml = chunk.map((m, localIdx) => {
         const periodoLabel = (m.periodo || `${m.mes_nombre || m.mes} de ${m.anio}`).toLowerCase().replace(/(^\w{1})|(\s+\w{1})/g, letter => letter.toUpperCase());
         const fac = m.fac || "";
 
@@ -67700,7 +68320,7 @@ function imprimirEstudioHistorico(tipoParam) {
         const totNd = pendNd + actNd;
         const valTot = Number(m.total || (totAdmon + totInt + totOtr + totExt + totMul + totSp + totSrv + totNd));
         const pagos = Number(m.valpag || 0);
-        const desc = Number(m.valdesc || 0);
+        const desc = _obtenerNotasDescMes(meses, pageIdx * 11 + localIdx);
 
         return `
           <tr class="row-pend">
