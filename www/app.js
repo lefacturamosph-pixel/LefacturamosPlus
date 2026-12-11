@@ -20878,7 +20878,7 @@ function seleccionarRolLogin(rol) {
   rolSeleccionadoLogin = rol;
 
   // Actualizar estilos activos de los botones de pestaña
-  const tabs = ["admin", "residente", "porteria", "superadmin"];
+  const tabs = ["admin", "residente", "porteria"];
   tabs.forEach(t => {
     const btn = document.getElementById(`tab-login-${t}`);
     if (btn) {
@@ -20998,25 +20998,6 @@ function seleccionarRolLogin(rol) {
       inputPassword.placeholder = "Ingrese contraseña de portería";
     }
     if (btnTexto) btnTexto.innerText = "Ingresar al Puesto de Control y Portería ->";
-
-  } else if (rol === "superadmin") {
-    if (cardTitle) cardTitle.innerText = "Acceso Maestro - SuperAdministrador";
-    if (cardSubtitle) cardSubtitle.innerText = "Gestión global de edificios, bases de datos y licencias Lefacturamos.";
-
-    if (containerAdminCedula) containerAdminCedula.classList.add("hidden");
-    if (containerEdificio) containerEdificio.classList.add("hidden");
-    if (containerUsuario) containerUsuario.classList.add("hidden");
-
-    if (lblPassword) lblPassword.innerText = "CONTRASEÑA MAESTRA SUPERADMINISTRADOR";
-    if (hintDemo) {
-      hintDemo.innerText = "Clave maestra: SuperAdmin123*";
-      hintDemo.classList.remove("hidden");
-    }
-    if (inputPassword) {
-      inputPassword.value = "";
-      inputPassword.placeholder = "Ingrese clave maestra (ej: SuperAdmin123*)";
-    }
-    if (btnTexto) btnTexto.innerText = "👑 Ingresar a Consola SuperAdministrador ->";
   }
 
   safeCreateIcons();
@@ -27243,7 +27224,7 @@ async function guardarNuevaCopropiedadSuperadmin() {
 
   const cod = document.getElementById("modal-nc-codigo")?.value.trim();
 
-  const nit = document.getElementById("modal-nc-nit")?.value.trim() || "900.842.119-4";
+  const nit = (document.getElementById("modal-nc-nit")?.value.trim() || "900842119-4").replace(/[.\s]+/g, "");
 
   const ciu = document.getElementById("modal-nc-ciudad")?.value.trim() || "Bogotá D.C.";
 
@@ -50314,7 +50295,7 @@ function extraerMetadatosEdificioDesdeFilasMapeador(rows2D, headerIdx) {
     if (!meta.nit) {
       const mNit = linea.match(/\bNIT\s*[:#-]?\s*([0-9.\-\s]+)/i);
       if (mNit && mNit[1]) {
-        meta.nit = mNit[1].trim();
+        meta.nit = mNit[1].replace(/[.\s]+/g, "").trim();
         continue;
       }
     }
@@ -51660,7 +51641,7 @@ async function guardarEdicionEdificio() {
     };
 
     cop.nombre = getVal("edit-cop-nombre") || cop.nombre;
-    cop.nit = getVal("edit-cop-nit") || cop.nit;
+    cop.nit = (getVal("edit-cop-nit") || cop.nit || "").replace(/[.\s]+/g, "");
     cop.direccion = getVal("edit-cop-direccion") || cop.direccion;
     cop.ciudad = getVal("edit-cop-ciudad") || cop.ciudad || "Medellín • Antioquia";
     cop.administrador = getVal("edit-cop-admin-nom-login") || getVal("edit-cop-admin-nom") || cop.administrador;

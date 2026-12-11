@@ -476,8 +476,8 @@
 
 
 
-      <!-- 4 Role Selection Tabs (Administrador, Copropietarios, Portería, Superadmin) -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <!-- 3 Role Selection Tabs (Administrador, Copropietarios, Portería) -->
+      <div class="grid grid-cols-3 gap-2.5">
         <button type="button" onclick="seleccionarRolLogin('admin')" id="tab-login-admin" class="tab-login-btn active flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
           <i data-lucide="building-2" class="w-4 h-4"></i>
           <span>Administrador</span>
@@ -491,11 +491,6 @@
         <button type="button" onclick="seleccionarRolLogin('porteria')" id="tab-login-porteria" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
           <i data-lucide="shield" class="w-4 h-4"></i>
           <span>Portería</span>
-        </button>
-
-        <button type="button" onclick="seleccionarRolLogin('superadmin')" id="tab-login-superadmin" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border border-purple-500/30 text-purple-300 hover:text-white transition-all duration-200">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
-          <span>Superadmin</span>
         </button>
       </div>
 
@@ -40934,7 +40929,7 @@ function seleccionarRolLogin(rol) {
   rolSeleccionadoLogin = rol;
 
   // Actualizar estilos activos de los botones de pestaña
-  const tabs = ["admin", "residente", "porteria", "superadmin"];
+  const tabs = ["admin", "residente", "porteria"];
   tabs.forEach(t => {
     const btn = document.getElementById(`tab-login-${t}`);
     if (btn) {
@@ -41054,25 +41049,6 @@ function seleccionarRolLogin(rol) {
       inputPassword.placeholder = "Ingrese contraseña de portería";
     }
     if (btnTexto) btnTexto.innerText = "Ingresar al Puesto de Control y Portería ->";
-
-  } else if (rol === "superadmin") {
-    if (cardTitle) cardTitle.innerText = "Acceso Maestro - SuperAdministrador";
-    if (cardSubtitle) cardSubtitle.innerText = "Gestión global de edificios, bases de datos y licencias Lefacturamos.";
-
-    if (containerAdminCedula) containerAdminCedula.classList.add("hidden");
-    if (containerEdificio) containerEdificio.classList.add("hidden");
-    if (containerUsuario) containerUsuario.classList.add("hidden");
-
-    if (lblPassword) lblPassword.innerText = "CONTRASEÑA MAESTRA SUPERADMINISTRADOR";
-    if (hintDemo) {
-      hintDemo.innerText = "Clave maestra: SuperAdmin123*";
-      hintDemo.classList.remove("hidden");
-    }
-    if (inputPassword) {
-      inputPassword.value = "";
-      inputPassword.placeholder = "Ingrese clave maestra (ej: SuperAdmin123*)";
-    }
-    if (btnTexto) btnTexto.innerText = "👑 Ingresar a Consola SuperAdministrador ->";
   }
 
   safeCreateIcons();

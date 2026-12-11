@@ -476,8 +476,8 @@
 
 
 
-      <!-- 4 Role Selection Tabs (Administrador, Copropietarios, Portería, Superadmin) -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <!-- 3 Role Selection Tabs (Administrador, Copropietarios, Portería) -->
+      <div class="grid grid-cols-3 gap-2.5">
         <button type="button" onclick="seleccionarRolLogin('admin')" id="tab-login-admin" class="tab-login-btn active flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
           <i data-lucide="building-2" class="w-4 h-4"></i>
           <span>Administrador</span>
@@ -491,11 +491,6 @@
         <button type="button" onclick="seleccionarRolLogin('porteria')" id="tab-login-porteria" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
           <i data-lucide="shield" class="w-4 h-4"></i>
           <span>Portería</span>
-        </button>
-
-        <button type="button" onclick="seleccionarRolLogin('superadmin')" id="tab-login-superadmin" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border border-purple-500/30 text-purple-300 hover:text-white transition-all duration-200">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
-          <span>Superadmin</span>
         </button>
       </div>
 
@@ -20053,7 +20048,7 @@
 
   <!-- Lógica y Controladores en JavaScript -->
 
-  <script src="/app.js?v=20261127_accordion_menus_v12"></script>
+  <script src="/app.js?v=20261211_sin_superadmin_v13"></script>
   <script>
     // Enrutamiento directo instantáneo a Superadministrador
     (function() {
