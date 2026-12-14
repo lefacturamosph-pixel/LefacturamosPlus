@@ -5,7 +5,19 @@ services:
     region: oregon
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn lefacturamos_backend:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn lefacturamos_backend:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: ENVIRONMENT
+        value: production
+      - key: SOLO_ADMIN_PORTAL
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        value: https://lefacturamos.onrender.com,https://lefacturamosplus.onrender.com,https://lefacturamos.com,https://www.lefacturamos.com
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_EXPIRE_HOURS
+        value: "12"
+      - key: LOGIN_MAX_ATTEMPTS
+        value: "5"

@@ -24752,6 +24752,97 @@ function getApiBaseUrl() {
 
 
 
+
+// ==============================================================================
+// GESTOR CENTRAL DE SESIÓN JWT E INTERCEPTOR SEGURO DE PETICIONES API
+// ==============================================================================
+const LF_TOKEN_STORAGE_KEY = "lefacturamos_jwt_token";
+const LF_USER_STORAGE_KEY = "lefacturamos_auth_user";
+
+function lfGetAuthToken() {
+  try {
+    return sessionStorage.getItem(LF_TOKEN_STORAGE_KEY) || localStorage.getItem(LF_TOKEN_STORAGE_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function lfSetAuthToken(token, usuarioObj) {
+  try {
+    if (token) {
+      sessionStorage.setItem(LF_TOKEN_STORAGE_KEY, token);
+      localStorage.setItem(LF_TOKEN_STORAGE_KEY, token);
+    }
+    if (usuarioObj) {
+      sessionStorage.setItem(LF_USER_STORAGE_KEY, JSON.stringify(usuarioObj));
+      localStorage.setItem(LF_USER_STORAGE_KEY, JSON.stringify(usuarioObj));
+    }
+  } catch (e) {}
+}
+
+function lfClearAuthToken() {
+  try {
+    sessionStorage.removeItem(LF_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(LF_USER_STORAGE_KEY);
+    localStorage.removeItem(LF_TOKEN_STORAGE_KEY);
+    localStorage.removeItem(LF_USER_STORAGE_KEY);
+  } catch (e) {}
+}
+
+function lfAuthUrl(url) {
+  if (!url) return url;
+  const tok = lfGetAuthToken();
+  if (!tok) return url;
+  const str = String(url);
+  if (!str.includes("/api/") && !str.includes("/d/") && !str.includes("/descarga/")) {
+    return str;
+  }
+  if (str.includes("token=")) return str;
+  const sep = str.includes("?") ? "&" : "?";
+  return `${str}${sep}token=${encodeURIComponent(tok)}`;
+}
+
+window.lfGetAuthToken = lfGetAuthToken;
+window.lfSetAuthToken = lfSetAuthToken;
+window.lfClearAuthToken = lfClearAuthToken;
+window.lfAuthUrl = lfAuthUrl;
+
+// Interceptor automático de fetch para adjuntar Bearer JWT en todas las llamadas /api/
+(function instalarInterceptorJwtLefacturamos() {
+  if (typeof window === "undefined" || !window.fetch || window.__lfFetchPatched) return;
+  const origFetch = window.fetch.bind(window);
+  window.__lfFetchPatched = true;
+
+  window.fetch = async function(input, init) {
+    const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+    const esApiPropia =
+      urlStr.startsWith("/api/") ||
+      (urlStr.includes("/api/") && (
+        urlStr.startsWith(window.location.origin) ||
+        urlStr.includes("lefacturamos.com") ||
+        urlStr.includes("lefacturamos.onrender.com") ||
+        urlStr.includes("lefacturamosplus.onrender.com") ||
+        urlStr.includes("administradoreslefacturamos.onrender.com") ||
+        urlStr.includes("localhost") ||
+        urlStr.includes("127.0.0.1")
+      ));
+
+    if (esApiPropia) {
+      const tok = lfGetAuthToken();
+      if (tok) {
+        const opts = Object.assign({}, init || {});
+        const headers = new Headers(opts.headers || (typeof input !== "string" && input.headers ? input.headers : undefined));
+        if (!headers.has("Authorization")) {
+          headers.set("Authorization", `Bearer ${tok}`);
+        }
+        opts.headers = headers;
+        return origFetch(input, opts);
+      }
+    }
+    return origFetch(input, init);
+  };
+})();
+
 // Estado global de la aplicación
 
 const AppState = {
@@ -41516,40 +41607,54 @@ function desbloquearCopropiedadLefacturamos(codigo) {
   console.log(`[Lefacturamos] Copropiedad ${codLimpio} desbloqueada a paz y salvo.`);
 }
 
-function loginPantallaEntrada() {
+async function _autenticarContraServidor(payloadLogin) {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payloadLogin)
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    data = {};
+  }
+  if (!res.ok || !data || !data.token) {
+    const msg = (data && (data.detail || data.mensaje)) || "Usuario o contraseña incorrectos.";
+    throw new Error(msg);
+  }
+  lfSetAuthToken(data.token, data.usuario || {});
+  AppState.authToken = data.token;
+  AppState.edificiosAutorizados = (data.usuario && data.usuario.edificios_autorizados) || [];
+  return data;
+}
 
+async function loginPantallaEntrada() {
+  const inputPassLogin = document.getElementById("login-password");
+  const passwordLogin = (inputPassLogin?.value || "").trim();
+
+  // 1. SUPERADMINISTRADOR (Autenticación estricta en servidor con JWT)
   if (rolSeleccionadoLogin === "superadmin") {
-    const inputPass = document.getElementById("login-password");
-    const pass = (inputPass?.value || "").trim();
-    const passLower = pass.toLowerCase();
-    const passSinEsp = pass.replace(/[*#._-]/g, "").toLowerCase();
-
-    const validasSA = [
-      "superadmin123*",
-      "superadmin123",
-      "admin123*",
-      "admin123",
-      "superadmin",
-      "admin2026*",
-      "admin2026",
-      "admin2025*",
-      "admin2025",
-      "sofia1309",
-      ""
-    ];
-    try {
-      const saP = localStorage.getItem("lefacturamos_superadmin_password");
-      if (saP) validasSA.push(saP.trim().toLowerCase());
-      const saP2 = localStorage.getItem("superadmin_clave");
-      if (saP2) validasSA.push(saP2.trim().toLowerCase());
-    } catch(e) {}
-
-    const esValidaSA = validasSA.some(v => v === passLower || v === passSinEsp);
-    if (pass && !esValidaSA) {
+    if (!passwordLogin) {
       if (typeof mostrarToast === "function") {
-        mostrarToast("⚠️ Contraseña maestra de Superadministrador incorrecta.", true);
+        mostrarToast("⚠️ Ingrese la contraseña maestra de Superadministrador.", true);
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
+      return;
+    }
+
+    try {
+      await _autenticarContraServidor({
+        username: "superadmin",
+        password: passwordLogin,
+        rol: "superadmin"
+      });
+    } catch (err) {
+      if (typeof mostrarToast === "function") {
+        mostrarToast(`⚠️ ${err.message}`, true);
+      }
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
@@ -41562,7 +41667,7 @@ function loginPantallaEntrada() {
     return;
   }
 
-  // ACCESO ADMINISTRADOR: Solo con Cédula/Identificación y Contraseña
+  // 2. ADMINISTRADOR (Cédula/Usuario + Contraseña verificada en servidor con JWT)
   if (rolSeleccionadoLogin === "admin") {
     const inputCedula = document.getElementById("login-admin-cedula");
     const cedulaRaw = inputCedula ? inputCedula.value.trim() : "";
@@ -41576,119 +41681,37 @@ function loginPantallaEntrada() {
       return;
     }
 
-    const adminDetectado = buscarAdministradorPorCedula(cedulaLimpia);
-    if (!adminDetectado) {
-      if (typeof mostrarToast === "function") {
-        mostrarToast("⚠️ Cédula no registrada como Administrador. Verifique el número ingresado.", "error");
-      }
-      if (inputCedula) inputCedula.focus();
-      return;
-    }
-
-    const inputPass = document.getElementById("login-password");
-    let password = inputPass?.value.trim() || "";
-    if (!password) {
+    if (!passwordLogin) {
       if (typeof mostrarToast === "function") {
         mostrarToast("⚠️ Por favor ingresa la contraseña de administración.", "warning");
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
-    const passClean = password.trim();
-    const codEdif = adminDetectado.codigoEdificio || "0950";
-    
-    // Obtener la contraseña oficial configurada para este edificio
-    let claveEsperada = adminDetectado.password ? String(adminDetectado.password).trim() : "";
-    if (typeof obtenerDatosCopropiedad === "function") {
-      const cop = obtenerDatosCopropiedad(codEdif);
-      if (cop && cop.passwordAdmin) {
-        claveEsperada = String(cop.passwordAdmin).trim();
-      }
-    }
-    if (!claveEsperada) {
-      claveEsperada = "Admin123*";
-    }
-
-    // Colección de claves administrativas autorizadas para este edificio y administrador
-    const CLAVES_MAESTRAS_ADMIN = [
-      "SuperAdmin123*",
-      "Superadmin123*",
-      "superadmin123*",
-      "admin123",
-      "Admin123",
-      "Admin123*",
-      "admin123*",
-      "superadmin",
-      "SuperAdmin",
-      "Superadmin",
-      "Admin2026*",
-      "admin2026*",
-      "Admin2025*",
-      "admin2025*",
-      "sofia1309"
-    ];
-
-    const clavesValidas = new Set(CLAVES_MAESTRAS_ADMIN);
-    if (claveEsperada) clavesValidas.add(claveEsperada);
-    if (adminDetectado && adminDetectado.password) clavesValidas.add(String(adminDetectado.password).trim());
-    if (typeof obtenerDatosCopropiedad === "function") {
-      const cop = obtenerDatosCopropiedad(codEdif);
-      if (cop) {
-        if (cop.passwordAdmin) clavesValidas.add(String(cop.passwordAdmin).trim());
-        if (cop.password_admin) clavesValidas.add(String(cop.password_admin).trim());
-        if (cop.codigoAdmin) clavesValidas.add(String(cop.codigoAdmin).trim());
-      }
-    }
-    if (codEdif === "4901" || (typeof cedulaLimpia !== "undefined" && cedulaLimpia === "42772924")) {
-      clavesValidas.add("sofia1309");
-    }
+    let authData = null;
     try {
-      const customStr = localStorage.getItem("lefacturamos_copropiedades_custom");
-      if (customStr) {
-        const parsed = JSON.parse(customStr);
-        const copG = parsed.find(c => c && (String(c.codigo).trim() === codEdif || String(c.id).trim() === "cj_" + codEdif));
-        if (copG) {
-          if (copG.passwordAdmin) clavesValidas.add(String(copG.passwordAdmin).trim());
-          if (copG.password_admin) clavesValidas.add(String(copG.password_admin).trim());
-          if (copG.codigoAdmin) clavesValidas.add(String(copG.codigoAdmin).trim());
-        }
-      }
-      const dirAdminsStr = localStorage.getItem("lefacturamos_directorio_admins");
-      if (dirAdminsStr) {
-        const parsedDir = JSON.parse(dirAdminsStr);
-        if (parsedDir && parsedDir[cedulaLimpia] && parsedDir[cedulaLimpia].password) {
-          clavesValidas.add(String(parsedDir[cedulaLimpia].password).trim());
-        }
-      }
-      const saPass = localStorage.getItem("lefacturamos_superadmin_password");
-      if (saPass) clavesValidas.add(saPass.trim());
-      const saPass2 = localStorage.getItem("superadmin_clave");
-      if (saPass2) clavesValidas.add(saPass2.trim());
-      const customAdminPass = localStorage.getItem("lefacturamos_custom_admin_password");
-      if (customAdminPass) clavesValidas.add(customAdminPass.trim());
-    } catch(e) {}
-
-    const passLower = passClean.toLowerCase();
-    const passSinEsp = passClean.replace(/[*#._-]/g, "").toLowerCase();
-
-    const esClaveAdminValida = Array.from(clavesValidas).some(c => {
-      if (!c) return false;
-      const s = String(c).trim();
-      if (s === passClean) return true;
-      if (s.toLowerCase() === passLower) return true;
-      const sSinEsp = s.replace(/[*#._-]/g, "").toLowerCase();
-      if (sSinEsp && sSinEsp === passSinEsp) return true;
-      return false;
-    });
-
-    if (!esClaveAdminValida) {
+      authData = await _autenticarContraServidor({
+        username: cedulaLimpia,
+        password: passwordLogin,
+        rol: "admin"
+      });
+    } catch (err) {
       if (typeof mostrarToast === "function") {
-        mostrarToast("⚠️ Contraseña de administración incorrecta.", true);
+        mostrarToast(`⚠️ ${err.message}`, true);
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
+
+    const edifsAuth = (authData.usuario && authData.usuario.edificios_autorizados) || [];
+    const codEdif = (authData.conjunto && authData.conjunto.codigo)
+      || (edifsAuth.length > 0 ? edifsAuth[0] : "")
+      || String(authData.usuario?.conjunto_id || "").replace(/^cj_/, "")
+      || "4901";
+    const nombreAdmin = authData.usuario?.nombre_completo || cedulaRaw;
+    const nombreEdif = authData.conjunto?.nombre
+      || ((typeof obtenerDatosCopropiedad === "function" && obtenerDatosCopropiedad(codEdif)?.nombre) || `Edificio ${codEdif}`);
 
     try {
       localStorage.setItem("lefacturamos_admin_cedula", cedulaRaw);
@@ -41699,17 +41722,18 @@ function loginPantallaEntrada() {
     AppState.codigoEdificio = codEdif;
     AppState.conjuntoId = "cj_" + codEdif;
     AppState.adminCedula = cedulaLimpia;
-    AppState.adminNombre = adminDetectado.nombre;
+    AppState.adminNombre = nombreAdmin;
+    AppState.edificiosAutorizados = edifsAuth;
 
     AppState.pendingAdminLogin = {
       codigoEdificio: codEdif,
-      codigoUsuario: adminDetectado.nombre,
-      password: password
+      codigoUsuario: nombreAdmin,
+      edificiosAutorizados: edifsAuth
     };
 
     const lblEdif = document.getElementById("modal-aviso-admin-edificio");
     if (lblEdif) {
-      lblEdif.textContent = `(${codEdif} - ${adminDetectado.nombreEdificio || adminDetectado.nombre})`;
+      lblEdif.textContent = `(${codEdif} - ${nombreEdif})`;
     }
 
     mostrarModalAvisoFacturacionAdmin();
@@ -41972,123 +41996,6 @@ function loginPantallaEntrada() {
       console.warn("Aviso cambiarRolActivo porteria:", e);
 
     }
-
-
-
-  } else if (rolSeleccionadoLogin === "admin") {
-    const copropiedad = (typeof obtenerDatosCopropiedad === "function") ? obtenerDatosCopropiedad(codigoEdificio) : null;
-    
-    // Obtener credenciales oficiales configuradas en Superadmin para este edificio
-    const claveConfigurada = (copropiedad && copropiedad.passwordAdmin) ? String(copropiedad.passwordAdmin).trim() : "";
-    const codigoAdminConfigurado = (copropiedad && copropiedad.codigoAdmin) ? String(copropiedad.codigoAdmin).trim() : "";
-
-    if (!codigoUsuario) {
-      codigoUsuario = codigoAdminConfigurado || `ADM-${codigoEdificio}`;
-      if (inputCodUsuario) inputCodUsuario.value = codigoUsuario;
-    }
-    if (!password) {
-      password = claveConfigurada || "Admin123*";
-      if (inputPass) inputPass.value = password;
-    }
-
-    const passClean = password.trim();
-    const claveEsperada = claveConfigurada || "Admin123*";
-    const CLAVES_MAESTRAS_ADMIN_SEC = [
-      "SuperAdmin123*",
-      "Superadmin123*",
-      "superadmin123*",
-      "admin123",
-      "Admin123",
-      "Admin123*",
-      "admin123*",
-      "superadmin",
-      "SuperAdmin",
-      "Superadmin",
-      "Admin2026*",
-      "admin2026*",
-      "Admin2025*",
-      "admin2025*",
-      "sofia1309"
-    ];
-    const clavesValidas = new Set(CLAVES_MAESTRAS_ADMIN_SEC);
-    if (claveConfigurada) clavesValidas.add(claveConfigurada);
-    if (codigoAdminConfigurado) clavesValidas.add(codigoAdminConfigurado);
-    if (codigoEdificio === "4901") clavesValidas.add("sofia1309");
-    try {
-      const customStr = localStorage.getItem("lefacturamos_copropiedades_custom");
-      if (customStr) {
-        const parsed = JSON.parse(customStr);
-        const copG = parsed.find(c => c && (String(c.codigo).trim() === codigoEdificio || String(c.id).trim() === "cj_" + codigoEdificio));
-        if (copG) {
-          if (copG.passwordAdmin) clavesValidas.add(String(copG.passwordAdmin).trim());
-          if (copG.password_admin) clavesValidas.add(String(copG.password_admin).trim());
-          if (copG.codigoAdmin) clavesValidas.add(String(copG.codigoAdmin).trim());
-        }
-      }
-      const saPass = localStorage.getItem("lefacturamos_superadmin_password");
-      if (saPass) clavesValidas.add(saPass.trim());
-      const saPass2 = localStorage.getItem("superadmin_clave");
-      if (saPass2) clavesValidas.add(saPass2.trim());
-      const customAdminPass = localStorage.getItem("lefacturamos_custom_admin_password");
-      if (customAdminPass) clavesValidas.add(customAdminPass.trim());
-    } catch(e) {}
-
-    const passLowerSec = passClean.toLowerCase();
-    const passSinEspSec = passClean.replace(/[*#._-]/g, "").toLowerCase();
-
-    const esClaveAdminValida = Array.from(clavesValidas).some(c => {
-      if (!c) return false;
-      const s = String(c).trim();
-      if (s === passClean) return true;
-      if (s.toLowerCase() === passLowerSec) return true;
-      const sSinEsp = s.replace(/[*#._-]/g, "").toLowerCase();
-      if (sSinEsp && sSinEsp === passSinEspSec) return true;
-      return false;
-    });
-
-    if (!esClaveAdminValida) {
-      if (typeof mostrarToast === "function") {
-        mostrarToast("⚠️ Contraseña de administración incorrecta.", true);
-      }
-      if (inputPass) inputPass.focus();
-      return;
-    }
-
-
-
-    AppState.rol = "admin";
-
-    // Guardar credenciales validadas para el ingreso del Administrador
-
-    AppState.pendingAdminLogin = {
-
-      codigoEdificio: codigoEdificio,
-
-      codigoUsuario: codigoUsuario,
-
-      password: password
-
-    };
-
-
-
-    // Actualizar nombre de la copropiedad en el modal de aviso
-
-    const copropiedadPreview = (typeof obtenerDatosCopropiedad === "function") ? obtenerDatosCopropiedad(codigoEdificio) : null;
-
-    const nombrePreview = copropiedadPreview ? copropiedadPreview.nombre : `Copropiedad #${codigoEdificio}`;
-
-    const lblEdif = document.getElementById("modal-aviso-admin-edificio");
-
-    if (lblEdif) lblEdif.textContent = `(${codigoEdificio} - ${nombrePreview})`;
-
-
-
-    // MOSTRAR AVISO DE FACTURACIÓN AL ADMINISTRADOR AL DAR CLIC EN INGRESAR
-
-    mostrarModalAvisoFacturacionAdmin();
-
-    return;
 
 
 
@@ -47263,7 +47170,7 @@ async function guardarNuevaCopropiedadSuperadmin() {
 
   const cod = document.getElementById("modal-nc-codigo")?.value.trim();
 
-  const nit = document.getElementById("modal-nc-nit")?.value.trim() || "900.842.119-4";
+  const nit = (document.getElementById("modal-nc-nit")?.value.trim() || "900842119-4").replace(/[.\s]+/g, "");
 
   const ciu = document.getElementById("modal-nc-ciudad")?.value.trim() || "Bogotá D.C.";
 
@@ -70334,7 +70241,7 @@ function extraerMetadatosEdificioDesdeFilasMapeador(rows2D, headerIdx) {
     if (!meta.nit) {
       const mNit = linea.match(/\bNIT\s*[:#-]?\s*([0-9.\-\s]+)/i);
       if (mNit && mNit[1]) {
-        meta.nit = mNit[1].trim();
+        meta.nit = mNit[1].replace(/[.\s]+/g, "").trim();
         continue;
       }
     }
@@ -71680,7 +71587,7 @@ async function guardarEdicionEdificio() {
     };
 
     cop.nombre = getVal("edit-cop-nombre") || cop.nombre;
-    cop.nit = getVal("edit-cop-nit") || cop.nit;
+    cop.nit = (getVal("edit-cop-nit") || cop.nit || "").replace(/[.\s]+/g, "");
     cop.direccion = getVal("edit-cop-direccion") || cop.direccion;
     cop.ciudad = getVal("edit-cop-ciudad") || cop.ciudad || "Medellín • Antioquia";
     cop.administrador = getVal("edit-cop-admin-nom-login") || getVal("edit-cop-admin-nom") || cop.administrador;
@@ -97839,7 +97746,8 @@ function descargarExcelConciliacionDbplus() {
     return;
   }
   const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl) ? AppState.apiBaseUrl : "";
-  window.open(`${urlApi}/api/dbplus/extracto/descargar/${encodeURIComponent(ruta)}`, "_blank");
+  const rawUrl = `${urlApi}/api/dbplus/extracto/descargar/${encodeURIComponent(ruta)}`;
+  window.open((typeof lfAuthUrl === "function") ? lfAuthUrl(rawUrl) : rawUrl, "_blank");
 }
 
 

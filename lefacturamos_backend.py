@@ -122,13 +122,19 @@ inicializar_base_datos()
 sembrar_datos_iniciales()
 
 IS_PRODUCTION = os.environ.get("ENVIRONMENT", "development").strip().lower() in ("production", "prod")
+SOLO_ADMIN_PORTAL = os.environ.get("SOLO_ADMIN_PORTAL", "false").strip().lower() in ("1", "true", "yes")
 
 _DEFAULT_ORIGINS = [
+    "https://lefacturamos.onrender.com",
+    "https://lefacturamosplus.onrender.com",
     "https://administradoreslefacturamos.onrender.com",
     "https://lefacturamos.com",
     "https://www.lefacturamos.com",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
+    "https://localhost",
+    "http://localhost",
+    "capacitor://localhost",
 ]
 _env_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 ALLOWED_ORIGINS = list(dict.fromkeys(_DEFAULT_ORIGINS + _env_origins))
@@ -864,8 +870,8 @@ def login(request_body: LoginRequest, req: Request):
     if not raw_user or not raw_pass:
         raise HTTPException(status_code=400, detail="Debe ingresar usuario y contraseña.")
 
-    # Portal exclusivo para Administradores y Superadministrador
-    if rol_solicitado and rol_solicitado not in ("admin", "superadmin"):
+    # Si está configurado como portal exclusivo de Administradores, bloquear otros perfiles
+    if SOLO_ADMIN_PORTAL and rol_solicitado and rol_solicitado not in ("admin", "superadmin"):
         registrar_auditoria_evento(
             "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
             f"Intento de ingreso con perfil '{rol_solicitado}' bloqueado (portal exclusivo Administración/Superadmin)",
@@ -897,7 +903,7 @@ def login(request_body: LoginRequest, req: Request):
         user_row = conn.execute(
             "SELECT * FROM usuarios WHERE username = 'superadmin' AND rol = 'superadmin'"
         ).fetchone()
-    else:
+    elif SOLO_ADMIN_PORTAL or rol_solicitado == "admin":
         user_row = conn.execute(
             "SELECT * FROM usuarios WHERE rol IN ('admin', 'superadmin') AND (username = ? OR cedula = ? OR username = ?)",
             (raw_user, cedula_clean, cedula_clean),
@@ -907,24 +913,35 @@ def login(request_body: LoginRequest, req: Request):
                 "SELECT * FROM usuarios WHERE rol = 'admin' AND conjunto_id = ?",
                 (f"cj_{cod_edif_req}",),
             ).fetchone()
+    else:
+        if cod_edif_req and rol_solicitado in ("residente", "porteria"):
+            user_row = conn.execute(
+                "SELECT * FROM usuarios WHERE rol = ? AND conjunto_id = ? AND (username = ? OR cedula = ? OR username = ?)",
+                (rol_solicitado, f"cj_{cod_edif_req}", raw_user, cedula_clean, cedula_clean),
+            ).fetchone()
+        if not user_row:
+            user_row = conn.execute(
+                "SELECT * FROM usuarios WHERE username = ? OR cedula = ? OR username = ?",
+                (raw_user, cedula_clean, cedula_clean),
+            ).fetchone()
 
     if not user_row:
-        # Verificar si intentaron ingresar con un usuario de residente o portería
-        otro_row = conn.execute(
-            "SELECT rol FROM usuarios WHERE username = ? OR cedula = ?",
-            (raw_user, cedula_clean),
-        ).fetchone()
-        if otro_row and otro_row["rol"] not in ("admin", "superadmin"):
-            registrar_auditoria_evento(
-                "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
-                f"Intento de ingreso de usuario '{raw_user}' con perfil '{otro_row['rol']}' bloqueado",
-                f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, otro_row["rol"], client_ip,
-            )
-            conn.close()
-            raise HTTPException(
-                status_code=403,
-                detail="Acceso denegado: este portal es exclusivo para Administradores y Superadministrador.",
-            )
+        if SOLO_ADMIN_PORTAL:
+            otro_row = conn.execute(
+                "SELECT rol FROM usuarios WHERE username = ? OR cedula = ?",
+                (raw_user, cedula_clean),
+            ).fetchone()
+            if otro_row and otro_row["rol"] not in ("admin", "superadmin"):
+                registrar_auditoria_evento(
+                    "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
+                    f"Intento de ingreso de usuario '{raw_user}' con perfil '{otro_row['rol']}' bloqueado",
+                    f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, otro_row["rol"], client_ip,
+                )
+                conn.close()
+                raise HTTPException(
+                    status_code=403,
+                    detail="Acceso denegado: este portal es exclusivo para Administradores y Superadministrador.",
+                )
         record_failed_login(client_ip, raw_user)
         registrar_auditoria_evento(
             "LOGIN_FALLIDO", "Autenticación",
@@ -934,7 +951,7 @@ def login(request_body: LoginRequest, req: Request):
         conn.close()
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
 
-    if user_row["rol"] not in ("admin", "superadmin"):
+    if SOLO_ADMIN_PORTAL and user_row["rol"] not in ("admin", "superadmin"):
         registrar_auditoria_evento(
             "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
             f"Perfil '{user_row['rol']}' bloqueado en portal exclusivo de Administración",

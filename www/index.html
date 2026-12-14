@@ -15,9 +15,18 @@
       var s = (window.location.search || "").toLowerCase();
       if (p.includes("/superadmin") || h.includes("superadmin") || s.includes("superadmin")) {
         window.ES_RUTA_SUPERADMIN = true;
+        document.documentElement.classList.add("iniciar-superadmin");
       }
     })();
   </script>
+  <style>
+    html.iniciar-superadmin #pantalla-entrada {
+      display: none !important;
+    }
+    html.iniciar-superadmin #app-principal {
+      display: flex !important;
+    }
+  </style>
   <meta charset="UTF-8">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -26,7 +35,7 @@
 
   <meta name="color-scheme" content="dark">
 
-  <title>LEFACTURAMOS - Portal de Administradores</title>
+  <title>LEFACTURAMOS - Plataforma de Administración de Propiedad Horizontal</title>
 
   
 
@@ -457,21 +466,39 @@
 
         <div class="space-y-1">
 
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Portal de Administradores</h1>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pantalla de Entrada a la Copropiedad</h1>
 
-          <p class="text-xs sm:text-sm text-slate-400">Histórico de copropietarios, listados, facturas, recibos y planillas de pagos bancarias.</p>
+          <p class="text-xs sm:text-sm text-slate-400">Seleccione su perfil de acceso e ingrese las credenciales asignadas por la administración:</p>
 
         </div>
 
       </div>
 
-      <!-- Selector oculto (Superadministrador solo por enlace privado /superadmin) -->
-      <div id="login-volver-admin-wrap" class="hidden max-w-md mx-auto w-full text-center">
-        <button type="button" onclick="seleccionarRolLogin('admin')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold transition-all cursor-pointer">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>Volver a Acceso Administrador</span>
+
+
+      <!-- 3 Role Selection Tabs (Administrador, Copropietarios, Portería) -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="seleccionarRolLogin('admin')" id="tab-login-admin" class="tab-login-btn active flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>Administrador</span>
+        </button>
+
+        <button type="button" onclick="seleccionarRolLogin('residente')" id="tab-login-residente" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Copropietarios</span>
+        </button>
+
+        <button type="button" onclick="seleccionarRolLogin('porteria')" id="tab-login-porteria" class="tab-login-btn flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs sm:text-sm font-bold border transition-all duration-200">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          <span>Portería</span>
         </button>
       </div>
+
+
+
+
+
+
 
       <!-- Main Login / Access Card -->
 
@@ -491,13 +518,25 @@
 
             <div>
 
-              <h2 id="login-card-title" class="text-base sm:text-lg font-bold text-white">Acceso para Administradores</h2>
+              <h2 id="login-card-title" class="text-base sm:text-lg font-bold text-white">Acceso a la Administración del Edificio</h2>
 
-              <p id="login-card-subtitle" class="text-xs text-slate-400">Ingrese su número de cédula o identificación y su contraseña.</p>
+              <p id="login-card-subtitle" class="text-xs text-slate-400">Ingrese el código de su copropiedad para sincronizar datos.</p>
 
             </div>
 
           </div>
+
+
+
+          <!-- Sincronizar Edificios con PC Button -->
+
+          <button type="button" onclick="sincronizarEdificiosPC()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors shrink-0">
+
+            <i id="btn-sync-icon" data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i>
+
+            <span>Sincronizar Edificios con PC</span>
+
+          </button>
 
         </div>
 
@@ -945,7 +984,7 @@
 
             <i data-lucide="key" class="w-4 h-4"></i>
 
-            <span id="btn-login-texto">Ingresar al Portal de Administración -></span>
+            <span id="btn-login-texto">Ingresar a Ver y Administrar mi Edificio -></span>
 
           </button>
 
@@ -1031,7 +1070,7 @@
 
             <i data-lucide="check-circle-2" class="w-4 h-4"></i>
 
-            <span>Entendido, Ingresar al Portal -></span>
+            <span>Entendido, Ingresar a Administrar mi Edificio -></span>
 
           </button>
 
@@ -1282,11 +1321,23 @@
 
 
 
-      <!-- Acciones de la Derecha -->
+      <!-- Acciones de la Derecha (Exactas al Screenshot) -->
 
       <div class="flex items-center gap-2 sm:gap-3">
 
-        <!-- Botón Volver a Administración (Oculto) -->
+        <!-- Campana de Notificaciones Push con Indicador Rojo -->
+
+        <button type="button" onclick="mostrarNotificaciones()" class="relative p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-all">
+
+          <i data-lucide="bell" class="w-4 h-4"></i>
+
+          <span class="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-slate-900"></span>
+
+        </button>
+
+
+
+        <!-- Botón Volver a Administración (Visible solo en Modo Incógnito / Vista Copropietario) -->
         <button id="btn-top-volver-admin" type="button" onclick="volverAdministracionDesdeIncognito()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md cursor-pointer">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-white"></i>
           <span>Volver a Administración</span>
@@ -1729,9 +1780,9 @@
 
               </div>
 
-              <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight">Superadministrador — Portal de Administradores</h2>
+              <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight">Superadministrador de la Plataforma</h2>
 
-              <p class="text-xs text-slate-400">Gestión de copropiedades, credenciales de administradores, carga de datos y monitoreo de actividad.</p>
+              <p class="text-xs text-slate-400">Control de pasarelas colombianas (Bre-B, PSE, Wompi), facturación electrónica DIAN y conciliación bancaria.</p>
 
             
             
@@ -1741,7 +1792,32 @@
 
           </div>
 
-          <!-- Sub-Pestañas Horizontales de Superadministrador (Solo Gestión del Portal) -->
+
+
+          
+          <!-- CARD OFICIAL: MANUAL MAESTRO DE SUPERADMINISTRADOR -->
+          <div class="p-5 rounded-2xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-slate-900 border border-purple-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 shadow-md">
+                <i data-lucide="crown" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-black uppercase tracking-wider">Documentación Oficial P.H.</span>
+                  <span class="text-xs text-purple-400 font-bold">Enterprise Cloud v2.4</span>
+                </div>
+                <h3 class="text-base font-bold text-white mt-0.5">Manual Maestro de Operaciones de Superadministrador</h3>
+                <p class="text-xs text-slate-400">Control multi-conjunto, pasarelas colombianas (Bre-B, PSE, Bold), facturación DIAN y conciliación bancaria.</p>
+              </div>
+            </div>
+            <button type="button" onclick="abrirManualRol('superadmin')" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-950/50 transition-all shrink-0 cursor-pointer">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              <span>Consultar Manual Superadministrador</span>
+            </button>
+          </div>
+
+
+          <!-- 6 Sub-Pestañas Horizontales de Superadministrador (Tema Morado) Centradas -->
           <div class="flex flex-wrap items-center justify-center gap-2 border-b border-purple-950/80 pb-3 w-full">
             <button type="button" onclick="cambiarSubtabSuperadmin('conjuntos')" id="subtab-sa-conjuntos" class="subtab-sa-btn active px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="building-2" class="w-3.5 h-3.5 text-purple-400"></i>
@@ -1749,11 +1825,23 @@
             </button>
             <button type="button" onclick="cambiarSubtabSuperadmin('cargamasiva')" id="subtab-sa-cargamasiva" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>2. Carga Masiva & Datos Edificio</span>
+              <span>2. Carga Masiva & Conversor Excel (Ley 675)</span>
             </button>
-            <button type="button" onclick="cambiarSubtabSuperadmin('auditoria')" id="subtab-sa-auditoria" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-300 hover:text-white border border-sky-500/30 inline-flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sky-400"></i>
-              <span>3. Monitor de Administradores & Auditoría</span>
+            <button type="button" onclick="cambiarSubtabSuperadmin('pasarelas')" id="subtab-sa-pasarelas" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="credit-card" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>3. Pasarelas (Bre-B, PSE, Wompi, Bold)</span>
+            </button>
+            <button type="button" onclick="cambiarSubtabSuperadmin('dian')" id="subtab-sa-dian" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="receipt" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>4. Facturación Electrónica DIAN</span>
+            </button>
+            <button type="button" onclick="cambiarSubtabSuperadmin('conciliacion')" id="subtab-sa-conciliacion" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="landmark" class="w-3.5 h-3.5 text-indigo-400"></i>
+              <span>5. Conciliación Bancaria Automática</span>
+            </button>
+            <button type="button" onclick="cambiarSubtabSuperadmin('reembolsos')" id="subtab-sa-reembolsos" class="subtab-sa-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-slate-400 hover:text-white inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-rose-400"></i>
+              <span>6. Módulo de Reembolsos</span>
             </button>
           </div>
 
@@ -2674,110 +2762,7 @@
 
           </div>
 
-          <!-- SUBTAB 7: MONITOR DE ACTIVIDAD DE ADMINISTRADORES Y AUDITORÍA -->
-          <div id="sa-view-auditoria" class="hidden space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/70 p-4 rounded-2xl border border-sky-800/50">
-              <div>
-                <h3 class="text-base font-black text-white flex items-center gap-2">
-                  <i data-lucide="activity" class="w-5 h-5 text-sky-400"></i>
-                  <span>Monitor en Vivo de Administradores & Auditoría de Seguridad</span>
-                </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Supervise accesos, descarga de informes, facturas/recibos de copropietarios, Extractor Histórico y alertas de seguridad por IP.</p>
-              </div>
-              <button type="button" onclick="cargarMonitorActividadAdministradores()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer shrink-0">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Actualizar Monitor</span>
-              </button>
-            </div>
 
-            <!-- KPIs de Supervisión -->
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
-                <span class="text-[10px] uppercase font-bold text-slate-400 block">Admins Activos</span>
-                <span id="sa-mon-admins-activos" class="text-xl font-black text-white font-mono">0</span>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-900/50">
-                <span class="text-[10px] uppercase font-bold text-emerald-400 block">Ingresos Hoy</span>
-                <span id="sa-mon-logins-hoy" class="text-xl font-black text-emerald-300 font-mono">0</span>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-sky-900/50">
-                <span class="text-[10px] uppercase font-bold text-sky-400 block">Informes / Facturas Hoy</span>
-                <span id="sa-mon-docs-hoy" class="text-xl font-black text-sky-300 font-mono">0</span>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-amber-900/50">
-                <span class="text-[10px] uppercase font-bold text-amber-400 block">Extractor Histórico Hoy</span>
-                <span id="sa-mon-hist-hoy" class="text-xl font-black text-amber-300 font-mono">0</span>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-rose-900/50">
-                <span class="text-[10px] uppercase font-bold text-rose-400 block">Alertas Seguridad</span>
-                <span id="sa-mon-alertas" class="text-xl font-black text-rose-400 font-mono">0</span>
-              </div>
-            </div>
-
-            <!-- Resumen por Administrador -->
-            <div class="bg-slate-950/70 rounded-2xl border border-slate-800 overflow-hidden">
-              <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-                <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Administradores Registrados y Edificios Autorizados</h4>
-                <span id="sa-mon-admins-count" class="text-[11px] text-slate-400 font-mono">0 registros</span>
-              </div>
-              <div class="overflow-x-auto max-h-60">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] sticky top-0">
-                    <tr>
-                      <th class="px-4 py-2.5">Administrador</th>
-                      <th class="px-4 py-2.5">Cédula / Usuario</th>
-                      <th class="px-4 py-2.5">Edificios Permitidos</th>
-                      <th class="px-4 py-2.5">Último Acceso</th>
-                      <th class="px-4 py-2.5 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sa-mon-admins-tbody" class="divide-y divide-slate-800/70 text-slate-200">
-                    <tr><td colspan="5" class="p-6 text-center text-slate-500">Haga clic en Actualizar Monitor para cargar datos.</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Filtros y Bitácora en Vivo -->
-            <div class="bg-slate-950/70 rounded-2xl border border-slate-800 overflow-hidden">
-              <div class="px-4 py-3 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Bitácora Detallada de Actividad (Qué hizo cada administrador)</h4>
-                <div class="flex flex-wrap items-center gap-2">
-                  <input type="text" id="sa-mon-filtro-edif" placeholder="Edificio (ej: 4901)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs w-32 font-mono" />
-                  <input type="text" id="sa-mon-filtro-user" placeholder="Cédula o usuario" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs w-36 font-mono" />
-                  <select id="sa-mon-filtro-accion" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs">
-                    <option value="">Todas las acciones</option>
-                    <option value="LOGIN_EXITOSO">Ingresos exitosos</option>
-                    <option value="DESCARGA_DOCUMENTO">Descargas informes/facturas</option>
-                    <option value="CONSULTA_HISTORICO">Consultas Histórico</option>
-                    <option value="DESCARGA_HISTORICO_PDF">Descargas PDF Histórico</option>
-                    <option value="DESCARGA_HISTORICO_EXCEL">Descargas Excel Histórico</option>
-                    <option value="DESCARGA_MATRIZ_HISTORICA">Descargas Matriz Edificio</option>
-                    <option value="ACCESO_DENEGADO_EDIFICIO">Alertas acceso otro edificio</option>
-                    <option value="LOGIN_FALLIDO">Intentos fallidos</option>
-                  </select>
-                  <button type="button" onclick="cargarMonitorActividadAdministradores()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer">Filtrar</button>
-                </div>
-              </div>
-              <div class="overflow-x-auto max-h-96">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] sticky top-0">
-                    <tr>
-                      <th class="px-3 py-2.5">Fecha / Hora</th>
-                      <th class="px-3 py-2.5">Usuario</th>
-                      <th class="px-3 py-2.5">Edificio</th>
-                      <th class="px-3 py-2.5">Acción</th>
-                      <th class="px-3 py-2.5">Detalle</th>
-                      <th class="px-3 py-2.5">IP</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sa-mon-eventos-tbody" class="divide-y divide-slate-800/70 text-slate-200">
-                    <tr><td colspan="6" class="p-6 text-center text-slate-500">Cargando bitácora...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
 
         </div>
 
@@ -7299,21 +7284,21 @@
 
               <div class="flex items-center gap-2">
 
-                <span class="text-xs text-emerald-400 font-semibold">Acceso Exclusivo para Administradores</span>
+                <span class="text-xs text-slate-400 font-medium">Acceso Administrador & Copropietario</span>
 
               </div>
 
               <h3 class="text-lg sm:text-xl font-black text-white tracking-tight flex items-center gap-2">
 
-                <i data-lucide="folder-open" class="w-5 h-5 text-amber-400"></i>
+                <i data-lucide="layers" class="w-5 h-5 text-amber-400"></i>
 
-                <span>Listados, Facturas y Recibos</span>
+                <span>Navegador de Informes, Facturación y Recibos</span>
 
               </h3>
 
               <p class="text-xs text-slate-400">
 
-                Consulta y descarga de listados oficiales en PDF/Excel, facturas individuales y recibos de caja por año y mes.
+                Catálogo oficial de informes contables, balances, libros auxiliares y facturación por copropiedad.
 
               </p>
 
@@ -7869,308 +7854,6 @@
 
 
 
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- MÓDULO 2 (DIRECTO): HISTÓRICO DE COPROPIETARIOS                   -->
-      <!-- ================================================================= -->
-      <section id="tab-historico" class="tab-content space-y-5">
-        <div class="bg-slate-900 rounded-3xl border border-sky-500/30 p-5 sm:p-7 space-y-5 shadow-2xl">
-
-          <!-- Encabezado Histórico -->
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-            <div class="flex items-center gap-3.5">
-              <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
-                <i data-lucide="history" class="w-6 h-6"></i>
-              </div>
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-lg sm:text-xl font-black text-white tracking-tight">Histórico de cada Copropietario</h3>
-                  <span id="historico-edificio-badge" class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 font-mono text-[11px] font-bold">Edificio Activo</span>
-                </div>
-                <p class="text-xs text-slate-400 mt-0.5">Seleccione un apartamento o local para consultar su estudio de cuenta histórico mes a mes, descargar PDF certificado o Excel, o exporte la matriz consolidada de todo el edificio.</p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <select id="selector-hist-matriz-anio" class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500">
-                <option value="">Todo el historial</option>
-              </select>
-              <button type="button" onclick="descargarMatrizHistoricaEdificio()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-950/40 cursor-pointer transition-all shrink-0" title="Descargar Matriz Histórica Consolidada en Excel (3 hojas) de todo el edificio">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>Matriz Excel Edificio</span>
-              </button>
-              <button type="button" onclick="cargarTabHistoricoCopropietarios(true)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all" title="Recargar lista de copropietarios">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
-                <span>Actualizar</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Buscador de Copropietarios -->
-          <div class="relative">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-            <input type="text" id="input-buscar-selector-historico" oninput="filtrarSelectorHistoricoCopropietarios(this.value)" placeholder="Buscar por apartamento, local, bloque, cédula o nombre del copropietario..." class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-all font-mono" />
-          </div>
-
-          <!-- Lista de Inmuebles / Copropietarios -->
-          <div class="overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/80 max-h-[62vh]" id="lista-selector-historico-copropietarios">
-            <div class="p-8 text-center text-slate-400 text-xs">Cargando copropietarios del edificio...</div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- MÓDULO 3 (DIRECTO): PLANILLAS DE PAGOS — EXTRACTOS BANCARIOS      -->
-      <!-- ================================================================= -->
-      <section id="tab-planillas" class="tab-content space-y-5">
-        <div class="bg-slate-900 border border-emerald-500/35 rounded-3xl shadow-2xl overflow-hidden">
-
-          <!-- HEADER PLANILLAS BANCARIAS -->
-          <div class="p-5 sm:p-6 bg-gradient-to-r from-emerald-950/75 via-slate-900 to-indigo-950/75 border-b border-emerald-500/25 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5">
-              <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shrink-0">
-                <i data-lucide="landmark" class="w-6 h-6"></i>
-              </div>
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-lg sm:text-xl font-black text-white tracking-tight">Planillas de Pagos — Extractos, Movimientos y Convenios</h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Cualquier Banco • PLANILLA.xlsm / .xlsx</span>
-                </div>
-                <p class="text-xs text-slate-300 mt-0.5">Sube extractos bancarios, movimientos o convenios (Excel, CSV, TXT o PDF) ➜ Identifica pagos de copropietarios ➜ Genera <code class="text-amber-300 font-mono">PLANILLA.xlsm</code>, <code class="text-emerald-300 font-mono">.xlsx</code> y <code class="text-indigo-300 font-mono">BASEPAG.DBF</code></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- CONTENIDO PLANILLAS BANCARIAS -->
-          <div class="p-5 sm:p-6 space-y-5">
-
-            <!-- BARRA DE CONFIGURACIÓN Y ACCIONES -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-3">
-              <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold text-slate-400">Edificio:</span>
-                  <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-                    <i data-lucide="building" class="w-4 h-4 text-indigo-400"></i>
-                    <input type="text" id="extracto-codigo-edificio" placeholder="7480" onchange="onCambiarEdificioExtracto(this.value)" class="w-16 bg-transparent text-center font-mono font-bold text-xs text-white uppercase outline-none">
-                    <span id="extracto-nombre-edificio" class="text-xs text-slate-300 max-w-[220px] truncate">--</span>
-                  </div>
-
-                  <!-- Mes y Año para la Planilla -->
-                  <select id="extracto-mes-planilla" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-semibold outline-none focus:border-emerald-500" title="Mes de la Planilla de Pagos">
-                    <option value="">Mes (Automático)</option>
-                    <option value="ENERO">ENERO</option>
-                    <option value="FEBRERO">FEBRERO</option>
-                    <option value="MARZO">MARZO</option>
-                    <option value="ABRIL">ABRIL</option>
-                    <option value="MAYO">MAYO</option>
-                    <option value="JUNIO">JUNIO</option>
-                    <option value="JULIO">JULIO</option>
-                    <option value="AGOSTO">AGOSTO</option>
-                    <option value="SEPTIEMBRE">SEPTIEMBRE</option>
-                    <option value="OCTUBRE">OCTUBRE</option>
-                    <option value="NOVIEMBRE">NOVIEMBRE</option>
-                    <option value="DICIEMBRE">DICIEMBRE</option>
-                  </select>
-                  <input type="number" id="extracto-anio-planilla" min="2020" max="2035" placeholder="Año" class="w-20 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-center text-white font-mono outline-none focus:border-emerald-500" title="Año de la Planilla de Pagos">
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 justify-end">
-                  <input type="file" id="input-planilla-base-extracto" accept=".xlsm,.xlsx" class="hidden" onchange="onSeleccionarPlanillaBaseExtracto(this)">
-                  <button type="button" onclick="document.getElementById('input-planilla-base-extracto').click()" id="btn-adjuntar-planilla-base" class="px-3 py-1.5 rounded-xl bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-200 text-xs font-bold flex items-center gap-1.5 border border-indigo-500/40 transition-all cursor-pointer" title="Opcional: adjunta tu planilla vacía del mes actual para inyectar los pagos directamente en ella">
-                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-indigo-400"></i>
-                    <span id="txt-planilla-base-extracto">Planilla del Mes (Opcional)</span>
-                  </button>
-                  <button type="button" onclick="limpiarPlanillaBaseExtracto()" id="btn-limpiar-planilla-base" class="hidden px-2 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 text-xs font-bold border border-rose-500/30 cursor-pointer" title="Quitar planilla base">
-                    ✕
-                  </button>
-                  <button type="button" onclick="descargarPlantillaExtractoDbplus()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-all cursor-pointer">
-                    <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span>Plantilla Modelo</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Clave opcional para PDFs protegidos -->
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
-                <span>💡 <strong class="text-emerald-300">Consejo:</strong> Para máxima precisión, descarga los <strong class="text-white">Movimientos o Convenios</strong> del banco en Excel (<code class="text-slate-200">.xlsx/.xls</code>) o <code class="text-slate-200">.csv</code>. También soporta extractos <code class="text-amber-300">.pdf</code>.</span>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-slate-400">Clave PDF (si tiene):</span>
-                  <input type="password" id="extracto-pdf-password" placeholder="Opcional" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none focus:border-emerald-500">
-                </div>
-              </div>
-            </div>
-
-            <!-- ZONA DE CARGA DRAG & DROP (MULTI-ARCHIVO: EXTRACTO + MOVIMIENTOS + CONVENIOS) -->
-            <div id="dropzone-extracto-dbplus"
-                 onclick="document.getElementById('input-file-extracto-dbplus').click()"
-                 ondragover="onDragOverExtracto(event)"
-                 ondragleave="onDragLeaveExtracto(event)"
-                 ondrop="onDropArchivoExtracto(event)"
-                 class="border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-3xl p-7 sm:p-8 text-center bg-emerald-950/10 hover:bg-emerald-950/20 transition-all cursor-pointer flex flex-col items-center justify-center gap-3 group">
-              <input type="file" id="input-file-extracto-dbplus" multiple accept=".xlsx,.xlsm,.xls,.csv,.txt,.pdf" class="hidden" onchange="onSeleccionarArchivoExtracto(this)">
-              <div class="w-14 h-14 p-3 rounded-2xl bg-emerald-500/20 group-hover:scale-110 border border-emerald-500/30 flex items-center justify-center text-emerald-400 transition-all">
-                <i data-lucide="file-spreadsheet" class="w-7 h-7"></i>
-              </div>
-              <div>
-                <p class="text-sm sm:text-base font-bold text-white">Haz clic o arrastra aquí 1, 2 o los 3 archivos del Banco a la vez (Extracto + Movimientos + Convenios)</p>
-                <p class="text-xs text-slate-400 mt-1">Compatible con <strong class="text-emerald-300">Bancolombia, Davivienda, Bogotá, Occidente, AV Villas, BBVA, Caja Social, Popular, Colpatria, Itaú</strong> y cualquier banco en <strong class="text-white">.xlsx, .xls, .csv, .txt o .pdf</strong></p>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-[11px] font-mono">Cruza los archivos entre sí • Si un mismo pago aparece en los 3 listados el mismo día, lo unifica en 1 solo registro</span>
-            </div>
-
-            <!-- BARRA DE ARCHIVOS BANCARIOS CARGADOS (PARA COMBINAR EXTRACTO + MOVIMIENTOS + CONVENIOS) -->
-            <div id="barra-archivos-extracto" class="hidden bg-slate-950/70 border border-emerald-500/30 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider shrink-0">Archivos combinados:</span>
-                <div id="chips-archivos-extracto" class="flex flex-wrap items-center gap-1.5"></div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="document.getElementById('input-file-extracto-dbplus').click()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Agregar otro archivo</span>
-                </button>
-                <button type="button" onclick="limpiarArchivosBancariosExtracto()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 text-xs font-bold transition-all cursor-pointer" title="Quitar todos los archivos bancarios cargados">
-                  Limpiar
-                </button>
-              </div>
-            </div>
-
-            <!-- SPINNER DE CARGA -->
-            <div id="spinner-extracto-dbplus" class="hidden py-10 flex flex-col items-center justify-center gap-3">
-              <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-              <p class="text-xs font-bold text-emerald-300">Leyendo archivos bancarios, unificando duplicados y cruzando contra los copropietarios del edificio...</p>
-            </div>
-
-            <!-- PANEL DE RESULTADOS (OCULTO INICIALMENTE) -->
-            <div id="seccion-resultados-extracto" class="hidden space-y-4">
-
-              <!-- BANNER DE DETECCIÓN BANCARIA -->
-              <div id="banner-info-banco-extracto" class="bg-slate-950/70 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold" id="lbl-banco-detectado-extracto">Banco detectado</span>
-                  <span class="hidden px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold" id="lbl-duplicados-extracto">0 duplicados unificados</span>
-                  <span class="text-slate-300" id="lbl-formato-detectado-extracto">--</span>
-                  <span class="text-slate-500">•</span>
-                  <span class="text-slate-400" id="lbl-descartados-extracto">0 retiros/movimientos internos descartados</span>
-                </div>
-                <span class="text-emerald-300 font-semibold text-[11px]" id="lbl-modo-planilla-extracto">Usará plantilla oficial PLANILLA.xlsm</span>
-              </div>
-
-              <!-- TARJETAS DE RESUMEN METRICO -->
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-center">
-                  <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Total en Planilla</span>
-                  <p id="met-extracto-total-recaudado" class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">$0</p>
-                </div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-center">
-                  <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Pagos Activos</span>
-                  <p id="met-extracto-total-tx" class="text-base sm:text-lg font-black text-white mt-0.5">0</p>
-                </div>
-                <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3 text-center">
-                  <span class="text-[10px] text-emerald-300 uppercase font-bold tracking-wider">🟢 Identificados</span>
-                  <p id="met-extracto-verdes" class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">0 (0%)</p>
-                </div>
-                <div class="bg-amber-950/30 border border-amber-500/30 rounded-2xl p-3 text-center">
-                  <span class="text-[10px] text-amber-300 uppercase font-bold tracking-wider">🟡 Sugeridos</span>
-                  <p id="met-extracto-amarillos" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">0</p>
-                </div>
-                <div class="bg-rose-950/30 border border-rose-500/30 rounded-2xl p-3 text-center col-span-2 sm:col-span-1">
-                  <span class="text-[10px] text-rose-300 uppercase font-bold tracking-wider">🔴 Por Revisar</span>
-                  <p id="met-extracto-rojos" class="text-base sm:text-lg font-black text-rose-400 mt-0.5">0</p>
-                </div>
-              </div>
-
-              <!-- FILTROS Y TABLA -->
-              <div class="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden">
-                <div class="p-3 border-b border-slate-800 flex flex-col md:flex-row items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-bold text-white mr-1">Pagos detectados</span>
-                    <span id="badge-total-filas-extracto" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold">0</span>
-                    <button type="button" onclick="filtrarEstadoExtracto('todos')" id="pill-ext-todos" class="px-2 py-0.5 rounded-lg bg-slate-700 text-white text-[10px] font-bold cursor-pointer">Todos</button>
-                    <button type="button" onclick="filtrarEstadoExtracto('verde')" id="pill-ext-verde" class="px-2 py-0.5 rounded-lg bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer">🟢</button>
-                    <button type="button" onclick="filtrarEstadoExtracto('amarillo')" id="pill-ext-amarillo" class="px-2 py-0.5 rounded-lg bg-amber-950/60 text-amber-300 border border-amber-500/30 text-[10px] font-bold cursor-pointer">🟡</button>
-                    <button type="button" onclick="filtrarEstadoExtracto('rojo')" id="pill-ext-rojo" class="px-2 py-0.5 rounded-lg bg-rose-950/60 text-rose-300 border border-rose-500/30 text-[10px] font-bold cursor-pointer">🔴</button>
-                  </div>
-                  <div class="flex items-center gap-2 w-full md:w-auto">
-                    <input type="text" id="filtro-tabla-extracto" placeholder="Buscar por apto, nombre, referencia o valor..." oninput="filtrarTablaExtracto(this.value)" class="w-full md:w-72 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500">
-                  </div>
-                </div>
-
-                <div class="overflow-x-auto max-h-[440px] overflow-y-auto">
-                  <table class="w-full text-left border-collapse text-xs">
-                    <thead class="bg-slate-900/95 text-slate-400 font-bold sticky top-0 z-10 border-b border-slate-800">
-                      <tr>
-                        <th class="p-2 text-center" title="Incluir en la Planilla">Inc.</th>
-                        <th class="p-2 text-center">Estado</th>
-                        <th class="p-2">Fecha</th>
-                        <th class="p-2 text-right">Valor Abono</th>
-                        <th class="p-2">Descripción / Ref. Banco</th>
-                        <th class="p-2">Apto Asignado</th>
-                        <th class="p-2">Destino Planilla</th>
-                        <th class="p-2">Propietario</th>
-                        <th class="p-2">Criterio</th>
-                      </tr>
-                    </thead>
-                    <tbody id="tbody-extracto-dbplus" class="divide-y divide-slate-800/60 font-mono text-slate-200">
-                      <!-- Render dinámico -->
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <!-- PANEL DE ÉXITO TRAS APLICAR / GENERAR -->
-              <div id="panel-exito-extracto" class="hidden bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
-                  </div>
-                  <div>
-                    <p class="text-xs font-bold text-white" id="titulo-exito-extracto">¡Planilla de Pagos Generada!</p>
-                    <p id="txt-rutas-generadas-extracto" class="text-[11px] text-emerald-300">PLANILLA.xlsm y archivos de respaldo guardados correctamente.</p>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="descargarPlanillaDesdeExtracto('xlsm')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    <span>PLANILLA.xlsm</span>
-                  </button>
-                  <button type="button" onclick="descargarPlanillaDesdeExtracto('xlsx')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
-                    <i data-lucide="file-down" class="w-4 h-4"></i>
-                    <span>Planilla .xlsx</span>
-                  </button>
-                  <button type="button" onclick="descargarExcelConciliacionDbplus()" id="btn-descargar-resumen-extracto" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 border border-slate-700 transition-all cursor-pointer">
-                    <i data-lucide="table" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Resumen</span>
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-
-          <!-- FOOTER CON BOTONES DE DESCARGA -->
-          <div class="p-4 sm:p-5 bg-slate-950 border-t border-slate-800 flex flex-col lg:flex-row items-center justify-between gap-3">
-            <span class="text-[11px] text-slate-400">Inserta hasta 5 pagos/apto en <code class="text-emerald-300">Valor Pagos 1..5</code> y no identificados en <code class="text-amber-300">Recibos Adicionales</code></span>
-            <div class="flex flex-wrap items-center justify-end gap-2">
-              <button type="button" id="btn-descargar-planilla-xlsm" onclick="descargarPlanillaDesdeExtracto('xlsm')" disabled class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 disabled:opacity-40 disabled:cursor-not-allowed hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>📥 Descargar PLANILLA.xlsm</span>
-              </button>
-              <button type="button" id="btn-descargar-planilla-xlsx" onclick="descargarPlanillaDesdeExtracto('xlsx')" disabled class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 disabled:opacity-40 disabled:cursor-not-allowed hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer">
-                <i data-lucide="file-down" class="w-4 h-4"></i>
-                <span>📄 Planilla .xlsx</span>
-              </button>
-              <button type="button" id="btn-aplicar-extracto-dbplus" onclick="aplicarPagosExtractoDbplus()" disabled class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-500/40 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer" title="Genera además los archivos BASEPAG.DBF y BASERC.DBF de DBPlus">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>⚡ DBF / Recibos</span>
-              </button>
-            </div>
-          </div>
-
-        </div>
       </section>
 
 
@@ -12633,7 +12316,167 @@
 
         </div>
 
-        <!-- Módulo de Extractos Bancarios integrado directamente en #tab-planillas -->
+        <!-- MODAL DE CONCILIACIÓN DE EXTRACTO BANCARIO LEFACTURAMOSPLUS -->
+        <div id="modal-dbplus-extracto" class="hidden fixed inset-0 z-[150] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div class="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scale-up">
+            
+            <!-- HEADER MODAL -->
+            <div class="p-5 bg-gradient-to-r from-emerald-950/80 via-slate-900 to-indigo-950/80 border-b border-emerald-500/30 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+                  <i data-lucide="landmark" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-base sm:text-lg font-black text-white">Lector de Extractos Bancarios • LefacturamosPlus</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">DBPlus FoxPro</span>
+                  </div>
+                  <p class="text-xs text-slate-300">Cruce automático contra censo y cartera • Genera <code class="text-amber-300 font-mono">BASEPAG.DBF</code> y Recibos <code class="text-amber-300 font-mono">BASERC.DBF</code></p>
+                </div>
+              </div>
+              <button type="button" onclick="cerrarModalExtractoDbplus()" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-rose-950 hover:text-rose-400 text-slate-400 flex items-center justify-center transition-all cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- CONTENIDO MODAL CON SCROLL -->
+            <div class="p-5 space-y-5 overflow-y-auto flex-1">
+              
+              <!-- BARRA DE CONFIGURACIÓN Y ACCIONES -->
+              <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                  <span class="text-xs font-bold text-slate-400">Edificio DBPlus:</span>
+                  <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5">
+                    <i data-lucide="building" class="w-4 h-4 text-indigo-400"></i>
+                    <input type="text" id="extracto-codigo-edificio" placeholder="7480" class="w-16 bg-transparent text-center font-mono font-bold text-xs text-white uppercase outline-none">
+                    <span id="extracto-nombre-edificio" class="text-xs text-slate-400 max-w-[200px] truncate">--</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <button type="button" onclick="descargarPlantillaExtractoDbplus()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-all cursor-pointer">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span>Descargar Plantilla Modelo (Excel)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- ZONA DE CARGA DRAG & DROP -->
+              <div id="dropzone-extracto-dbplus" onclick="document.getElementById('input-file-extracto-dbplus').click()" class="border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-3xl p-8 text-center bg-emerald-950/10 hover:bg-emerald-950/20 transition-all cursor-pointer flex flex-col items-center justify-center gap-3 group">
+                <input type="file" id="input-file-extracto-dbplus" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="onSeleccionarArchivoExtracto(this)">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 group-hover:scale-110 border border-emerald-500/30 flex items-center justify-center text-emerald-400 transition-all">
+                  <i data-lucide="file-spreadsheet" class="w-7 h-7"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-white">Haz clic o arrastra aquí el Extracto Bancario</p>
+                  <p class="text-xs text-slate-400 mt-1">Compatible con <strong class="text-emerald-300">Bancolombia, Davivienda, Banco de Bogotá, AV Villas, BBVA</strong> y cualquier Excel (.xlsx, .xls) o CSV (.csv)</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-[11px] font-mono">Solo procesa los abonos / consignaciones recibidas</span>
+              </div>
+
+              <!-- SPINNER DE CARGA -->
+              <div id="spinner-extracto-dbplus" class="hidden py-8 flex flex-col items-center justify-center gap-3">
+                <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-xs font-bold text-emerald-300">Cruzando transacciones contra el censo y cartera DBPlus...</p>
+              </div>
+
+              <!-- PANEL DE RESULTADOS (OCULTO INICIALMENTE) -->
+              <div id="seccion-resultados-extracto" class="hidden space-y-4">
+                
+                <!-- TARJETAS DE RESUMEN METRICO -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-center">
+                    <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Total Recaudado</span>
+                    <p id="met-extracto-total-recaudado" class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">$0</p>
+                  </div>
+                  <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 text-center">
+                    <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Transacciones</span>
+                    <p id="met-extracto-total-tx" class="text-base sm:text-lg font-black text-white mt-0.5">0</p>
+                  </div>
+                  <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3 text-center">
+                    <span class="text-[10px] text-emerald-300 uppercase font-bold tracking-wider">🟢 Identificados</span>
+                    <p id="met-extracto-verdes" class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">0 (0%)</p>
+                  </div>
+                  <div class="bg-amber-950/30 border border-amber-500/30 rounded-2xl p-3 text-center">
+                    <span class="text-[10px] text-amber-300 uppercase font-bold tracking-wider">🟡 Sugeridos</span>
+                    <p id="met-extracto-amarillos" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">0</p>
+                  </div>
+                  <div class="bg-rose-950/30 border border-rose-500/30 rounded-2xl p-3 text-center col-span-2 sm:col-span-1">
+                    <span class="text-[10px] text-rose-300 uppercase font-bold tracking-wider">🔴 Por Revisar</span>
+                    <p id="met-extracto-rojos" class="text-base sm:text-lg font-black text-rose-400 mt-0.5">0</p>
+                  </div>
+                </div>
+
+                <!-- FILTRO Y TABLA -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden">
+                  <div class="p-3 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold text-white">Detalle de Pagos Identificados</span>
+                      <span id="badge-total-filas-extracto" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                      <input type="text" id="filtro-tabla-extracto" placeholder="Buscar por apto, nombre o valor..." oninput="filtrarTablaExtracto(this.value)" class="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500">
+                    </div>
+                  </div>
+
+                  <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead class="bg-slate-900/90 text-slate-400 font-bold sticky top-0 z-10 border-b border-slate-800">
+                        <tr>
+                          <th class="p-2.5 text-center">Estado</th>
+                          <th class="p-2.5">Fecha</th>
+                          <th class="p-2.5 text-right">Valor Abono</th>
+                          <th class="p-2.5">Descripción en Extracto</th>
+                          <th class="p-2.5">Apto Asignado</th>
+                          <th class="p-2.5">Propietario / Titular</th>
+                          <th class="p-2.5">Criterio Matching</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbody-extracto-dbplus" class="divide-y divide-slate-800/60 font-mono text-slate-200">
+                        <!-- Render dinámico -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- PANEL DE ÉXITO TRAS APLICAR -->
+                <div id="panel-exito-extracto" class="hidden bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                      <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold text-white">¡Archivos DBPlus y Recibos Generados Exitosamente!</p>
+                      <p id="txt-rutas-generadas-extracto" class="text-[11px] text-emerald-300">BASEPAG.DBF y BASERC.DBF guardados correctamente.</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="descargarExcelConciliacionDbplus()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 border border-slate-700 transition-all cursor-pointer">
+                      <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                      <span>Descargar Excel</span>
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- FOOTER CON BOTONES DE ACCIÓN -->
+            <div class="p-4 bg-slate-950 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span class="text-[11px] text-slate-400">Los pagos se imputan según orden de Ley 675 (Intereses ➜ Multas ➜ Extra ➜ Admón)</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="cerrarModalExtractoDbplus()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all cursor-pointer">
+                  Cerrar
+                </button>
+                <button type="button" id="btn-aplicar-extracto-dbplus" onclick="aplicarPagosExtractoDbplus()" disabled class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 disabled:opacity-40 disabled:cursor-not-allowed hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs flex items-center gap-2 shadow-lg transition-all cursor-pointer">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>⚡ Asentar Pagos y Generar DBF / Recibos</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
 
 
 
@@ -16989,14 +16832,6 @@
 
           </button>
 
-          <button type="button" onclick="descargarPdfOficialServidorHistorico('abogado')" class="px-3 py-2 rounded-xl bg-amber-950/70 hover:bg-amber-900 text-amber-200 border border-amber-700/60 font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-colors" title="Descargar PDF Oficial Certificado del Servidor (Alta Resolución ReportLab - Mérito Ejecutivo Ley 675)">
-
-            <i data-lucide="file-check-2" class="w-4 h-4 text-amber-400"></i>
-
-            <span>PDF Oficial Certificado</span>
-
-          </button>
-
           <button type="button" onclick="imprimirEstudioHistorico('tradicional')" class="px-3 py-2 rounded-xl bg-sky-950/70 hover:bg-sky-900 text-sky-200 border border-sky-700/60 font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-colors" title="Imprimir Estado de Cuenta Tradicional (8 Conceptos, 3 renglones por mes)">
 
             <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i>
@@ -17047,7 +16882,75 @@
 
   <!-- ======================================================== -->
 
-  <!-- Selector Histórico de Copropietarios integrado directamente en #tab-historico -->
+  <div id="modal-selector-historico-copropietarios" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+
+    <div class="bg-slate-900 border border-sky-500/50 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[90vh] flex flex-col">
+
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+
+        <div class="flex items-center gap-3">
+
+          <div class="p-2.5 rounded-2xl bg-sky-950 border border-sky-800 text-sky-400">
+
+            <i data-lucide="history" class="w-6 h-6"></i>
+
+          </div>
+
+          <div>
+
+            <h3 class="font-extrabold text-white text-base sm:text-lg">Histórico de Copropietarios (Ley 675)</h3>
+
+            <p class="text-xs text-slate-400">Seleccione un inmueble para generar el estudio de cuenta y certificación de deuda mes a mes.</p>
+
+          </div>
+
+        </div>
+
+        <button type="button" onclick="cerrarModalSelectorHistoricoCopropietarios()" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer">
+
+          <i data-lucide="x" class="w-6 h-6"></i>
+
+        </button>
+
+      </div>
+
+
+
+      <!-- Buscador -->
+
+      <div class="relative shrink-0">
+
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+
+        <input type="text" id="input-buscar-selector-historico" onkeyup="filtrarSelectorHistoricoCopropietarios(this.value)" placeholder="Buscar por apartamento, bloque o nombre de copropietario..." class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-all font-mono" />
+
+      </div>
+
+
+
+      <!-- Lista Scrollable de Inmuebles -->
+
+      <div class="overflow-y-auto flex-1 rounded-2xl border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/80 max-h-[50vh]" id="lista-selector-historico-copropietarios">
+
+        <!-- Render dinámico -->
+
+      </div>
+
+
+
+      <div class="flex justify-end pt-2 border-t border-slate-800 shrink-0">
+
+        <button type="button" onclick="cerrarModalSelectorHistoricoCopropietarios()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
+
+          Cerrar
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
 
 
 
@@ -20145,7 +20048,24 @@
 
   <!-- Lógica y Controladores en JavaScript -->
 
-  <script src="/app.js?v=20261212_multifuente_dedup"></script>
+  <script src="/app.js?v=20261214_jwt_seguro_v14"></script>
+  <script>
+    // Enrutamiento directo instantáneo a Superadministrador
+    (function() {
+      var h = (window.location.hash || "").toLowerCase();
+      var s = (window.location.search || "").toLowerCase();
+      var p = (window.location.pathname || "").toLowerCase();
+      if (h.includes("superadmin") || s.includes("superadmin") || p.includes("superadmin")) {
+        if (typeof accesoDirectoSuperadmin === "function") {
+          accesoDirectoSuperadmin();
+        } else {
+          window.addEventListener("DOMContentLoaded", function() {
+            if (typeof accesoDirectoSuperadmin === "function") accesoDirectoSuperadmin();
+          });
+        }
+      }
+    })();
+  </script>
 
 
   <!-- MODAL: VISOR DE FOTO / EVIDENCIA EN TAMAÑO COMPLETO -->

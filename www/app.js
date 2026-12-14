@@ -4669,7 +4669,7 @@ function safeCreateIcons() {
 
 // Función para resolver la URL base del backend local (FastAPI / SQLite / DBPLUS)
 
-const DEFAULT_BACKEND_TUNNEL_URL = "https://lefacturamos.com";
+const DEFAULT_BACKEND_TUNNEL_URL = "https://lefacturamosplus.onrender.com";
 const DEFAULT_BACKEND_LAN_URL = "http://192.168.1.24:8000";
 
 function getApiBaseUrl() {
@@ -4678,7 +4678,7 @@ function getApiBaseUrl() {
     const origin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin.replace(/\/$/, "") : "";
     const isNativeApp = origin.startsWith("file:") || origin.startsWith("capacitor:") || (typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.());
 
-    // 1. Si estamos en un navegador web (lefacturamos.com, Render Cloud HTTPS o localhost:8000), usar el mismo origen
+    // 1. Si estamos en un navegador web (localhost:8000, 127.0.0.1:8000 o Render Cloud HTTPS), usar el mismo origen
     if (!isNativeApp && origin && (origin.startsWith("http://") || origin.startsWith("https://"))) {
       return origin;
     }
@@ -4698,6 +4698,9 @@ function getApiBaseUrl() {
     return DEFAULT_BACKEND_TUNNEL_URL;
   }
 }
+
+
+
 
 // ==============================================================================
 // GESTOR CENTRAL DE SESIÓN JWT E INTERCEPTOR SEGURO DE PETICIONES API
@@ -4763,13 +4766,15 @@ window.lfAuthUrl = lfAuthUrl;
     const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
     const esApiPropia =
       urlStr.startsWith("/api/") ||
-      urlStr.includes("/api/") && (
+      (urlStr.includes("/api/") && (
         urlStr.startsWith(window.location.origin) ||
         urlStr.includes("lefacturamos.com") ||
+        urlStr.includes("lefacturamos.onrender.com") ||
         urlStr.includes("lefacturamosplus.onrender.com") ||
+        urlStr.includes("administradoreslefacturamos.onrender.com") ||
         urlStr.includes("localhost") ||
         urlStr.includes("127.0.0.1")
-      );
+      ));
 
     if (esApiPropia) {
       const tok = lfGetAuthToken();
@@ -4786,8 +4791,6 @@ window.lfAuthUrl = lfAuthUrl;
     return origFetch(input, init);
   };
 })();
-
-
 
 // Estado global de la aplicación
 
@@ -19498,23 +19501,69 @@ cargarCopropiedadesGuardadasPersistentes();
 const MENUS_POR_ROL = {
 
   superadmin: {
-    titulo: "Superadministrador",
-    subtitulo: "Portal Exclusivo de Administradores",
-    icono: "shield-check",
+    titulo: "Superadministrador de la Plataforma",
+    subtitulo: "Panel Global Multi-Conjunto Enterprise Cloud v2.4",
+    icono: "globe",
     color: "purple",
     homeTab: "superadmin",
-    badgeTexto: "Perfil: Superadministrador",
+    badgeTexto: "Perfil: Superadministrador Global",
     itemsMovil: [
-      { id: "superadmin", label: "Gestión", icono: "shield-check" },
-      { id: "documentos", label: "Listados/Fact.", icono: "folder-open" },
-      { id: "historico", label: "Histórico", icono: "history" },
-      { id: "planillas", label: "Planillas", icono: "landmark" }
+      { id: "superadmin", label: "Global", icono: "globe" },
+      { id: "admin", label: "Panel", icono: "layout-grid" },
+      { id: "saldos", label: "Saldos", icono: "wallet" },
+      { id: "apartamentos", label: "Aptos", icono: "home" },
+      { id: "cargamasiva", label: "Carga Masiva", icono: "upload-cloud" }
     ],
     items: [
-      { id: "superadmin", label: "Administradores y Edificios", icono: "shield-check" },
-      { id: "documentos", label: "Listados, Facturas y Recibos", icono: "folder-open" },
-      { id: "historico", label: "Histórico de Copropietarios", icono: "history" },
-      { id: "planillas", label: "Planillas de Pagos (Bancos)", icono: "landmark" }
+      { id: "superadmin", label: "Superadministrador Global", icono: "globe" },
+
+      // SUBMENÚ ACORDEÓN 1: CREACIÓN DE EDIFICIO
+      {
+        id: "creacion-edificio-super",
+        label: "Creación de Edificio",
+        icono: "building-2",
+        badge: "Plus",
+        subitems: [
+          { id: "modal-nueva-copropiedad", label: "Crear Nueva Copropiedad", icono: "plus-circle", action: "abrirModalNuevaCopropiedad()" },
+          { id: "cargamasiva-fusion", label: "Carga Masiva & Fusión 3-en-1", icono: "upload-cloud", action: "abrirModalImportarExcelEdificio(AppState.codigoEdificio, 'fusion3en1')" },
+          { id: "mapeador-visual", label: "Mapeador Visual de Columnas", icono: "git-pull-request", action: "abrirModalImportarExcelEdificio(AppState.codigoEdificio, 'mapeador')" },
+          { id: "config-edificio", label: "Configurar Edificio Actual", icono: "settings", action: "abrirModalEditarEdificio(AppState.conjuntoId || ('cj_' + AppState.codigoEdificio))" },
+          { id: "apartamentos", label: "Apartamentos y Coeficientes", icono: "home" }
+        ]
+      },
+
+      // SUBMENÚ ACORDEÓN 2: FACTURACIÓN
+      {
+        id: "facturacion-menu-super",
+        label: "Facturación",
+        icono: "receipt",
+        badge: "Ley 675",
+        subitems: [
+          { id: "planilla-novedades", label: "1. Planilla Pagos, Notas D/C", icono: "file-spreadsheet", action: "cambiarSubtabFacturacion('planilla')" },
+          { id: "conciliacion-extracto", label: "2. Lector Extracto Bancario", icono: "landmark", action: "abrirModalExtractoDbplus()" },
+          { id: "saldos", label: "3. Base de Saldos & Cartera", icono: "wallet" },
+          { id: "facturacion", label: "4. Facturación y Liquidación", icono: "bolt", action: "cambiarSubtabFacturacion('liquidacion')" },
+          { id: "documentos", label: "5. Listados y Facturas Oficiales", icono: "folder" },
+          { id: "devolver-saldos", label: "6. Devolver Saldos Mes Anterior", icono: "rotate-ccw", action: "abrirModalDevolverSaldosMesAnterior()" }
+        ]
+      },
+
+      { id: "admin", label: "Panel Principal", icono: "layout-grid" },
+      { id: "pagosadmin", label: "Pagos Administración", icono: "credit-card" },
+      { id: "residentes", label: "Residentes", icono: "users" },
+      { id: "parqueaderos", label: "PQ Moto / Carro", icono: "car" },
+      { id: "reservas", label: "Reservas", icono: "calendar" },
+      { id: "visitantes", label: "Visitas", icono: "qr-code" },
+      { id: "historico-copropietarios", label: "Histórico de Copropietarios", icono: "history", action: "abrirModalSelectorHistoricoCopropietarios()" },
+      { id: "pqr", label: "PQR", icono: "message-square" },
+      { id: "comunicados", label: "Comunicados", icono: "megaphone" },
+      { id: "votaciones", label: "Asamblea Ley 675", icono: "file-check-2" },
+      { id: "ley675", label: "Consultar Ley 675", icono: "search" },
+      { id: "zonas", label: "Zonas Comunes", icono: "trees" },
+      { id: "manual-superadmin", label: "Manual Superadministrador", icono: "book-open", action: "abrirManualRol('superadmin')" },
+      { id: "manual-admin", label: "Manual de Lefacturamos para el Administrador", icono: "book-open-check", action: "abrirManualRol('admin')" },
+      { id: "manual", label: "Reglamento Interno PH (Edificio)", icono: "file-text" },
+      { id: "mascotas", label: "Mascotas", icono: "paw-print" }
     ]
   },
 
@@ -19581,21 +19630,71 @@ const MENUS_POR_ROL = {
   },
 
   admin: {
-    titulo: "Portal del Administrador",
-    subtitulo: "Históricos, Listados, Facturas, Recibos y Planillas",
-    icono: "building-2",
+    titulo: "Panel de Control",
+    subtitulo: "Gestión Integral de Copropiedades P.H.",
+    icono: "building",
     color: "emerald",
-    homeTab: "documentos",
-    badgeTexto: "Perfil: Administrador",
+    homeTab: "admin",
+    badgeTexto: "Perfil: Administrador del Conjunto",
     itemsMovil: [
-      { id: "documentos", label: "Listados/Fact.", icono: "folder-open" },
-      { id: "historico", label: "Histórico", icono: "history" },
-      { id: "planillas", label: "Planillas", icono: "landmark" }
+      { id: "admin", label: "Panel", icono: "layout-grid" },
+      { id: "apartamentos", label: "Aptos", icono: "home" },
+      { id: "reservas", label: "Reservas", icono: "calendar" },
+      { id: "pqr", label: "PQR", icono: "message-square" },
+      { id: "mascotas", label: "Mascotas", icono: "paw-print" }
     ],
+    // Módulos completos con menús acordeón de Creación de Edificio y Facturación
     items: [
-      { id: "documentos", label: "Listados, Facturas y Recibos", icono: "folder-open" },
-      { id: "historico", label: "Histórico de Copropietarios", icono: "history" },
-      { id: "planillas", label: "Planillas de Pagos (Bancos)", icono: "landmark" }
+      { id: "admin", label: "Panel Principal", icono: "layout-grid" },
+
+      // SUBMENÚ ACORDEÓN 1: CREACIÓN DE EDIFICIO
+      {
+        id: "creacion-edificio",
+        label: "Creación de Edificio",
+        icono: "building-2",
+        badge: "Plus",
+        subitems: [
+          { id: "modal-nueva-copropiedad", label: "Crear Nueva Copropiedad", icono: "plus-circle", action: "abrirModalNuevaCopropiedad()" },
+          { id: "cargamasiva-fusion", label: "Carga Masiva & Fusión 3-en-1", icono: "upload-cloud", action: "abrirModalImportarExcelEdificio(AppState.codigoEdificio, 'fusion3en1')" },
+          { id: "mapeador-visual", label: "Mapeador Visual de Columnas", icono: "git-pull-request", action: "abrirModalImportarExcelEdificio(AppState.codigoEdificio, 'mapeador')" },
+          { id: "config-edificio", label: "Configurar Edificio Actual", icono: "settings", action: "abrirModalEditarEdificio(AppState.conjuntoId || ('cj_' + AppState.codigoEdificio))" },
+          { id: "apartamentos", label: "Apartamentos y Coeficientes", icono: "home" }
+        ]
+      },
+
+      // SUBMENÚ ACORDEÓN 2: FACTURACIÓN (Orden Cronológico de Facturación Condominal Ley 675)
+      {
+        id: "facturacion-menu",
+        label: "Facturación",
+        icono: "receipt",
+        badge: "Ley 675",
+        subitems: [
+          { id: "planilla-novedades", label: "1. Planilla Pagos, Notas D/C", icono: "file-spreadsheet", action: "cambiarSubtabFacturacion('planilla')" },
+          { id: "conciliacion-extracto", label: "2. Lector Extracto Bancario", icono: "landmark", action: "abrirModalExtractoDbplus()" },
+          { id: "saldos", label: "3. Base de Saldos & Cartera", icono: "wallet" },
+          { id: "facturacion", label: "4. Facturación y Liquidación", icono: "bolt", action: "cambiarSubtabFacturacion('liquidacion')" },
+          { id: "documentos", label: "5. Listados y Facturas Oficiales", icono: "folder" },
+          { id: "devolver-saldos", label: "6. Devolver Saldos Mes Anterior", icono: "rotate-ccw", action: "abrirModalDevolverSaldosMesAnterior()" }
+        ]
+      },
+
+      // PAGOS ADMINISTRACIÓN (Egresos y Proveedores)
+      { id: "pagosadmin", label: "Pagos Administración", icono: "credit-card" },
+
+      { id: "residentes", label: "Residentes", icono: "users" },
+      { id: "reservas", label: "Reservas", icono: "calendar" },
+      { id: "visitantes", label: "Visitas", icono: "car" },
+      { id: "parqueaderos", label: "PQ Moto / Carro", icono: "car" },
+      { id: "historico-copropietarios", label: "Histórico de Copropietarios", icono: "history", action: "abrirModalSelectorHistoricoCopropietarios()" },
+      { id: "pqr", label: "PQR", icono: "message-square", badge: "2" },
+      { id: "comunicados", label: "Comunicados", icono: "megaphone" },
+      { id: "votaciones", label: "Asamblea Ley 675", icono: "file-check-2", badge: "2" },
+      { id: "ley675", label: "Consultar Ley 675", icono: "search" },
+      { id: "zonas", label: "Zonas Comunes", icono: "trees" },
+      { id: "manual-admin", label: "Manual de Lefacturamos para el Administrador", icono: "book-open-check", action: "abrirManualRol('admin')" },
+      { id: "manual", label: "Reglamento Interno PH (Edificio)", icono: "file-text" },
+      { id: "mascotas", label: "Mascotas", icono: "paw-print" },
+      { id: "vista-copropietario", label: "Vista Copropietario (Apto)", icono: "user-check", action: "abrirModalSeleccionarAptoVistaCopropietario()" }
     ]
   },
 
@@ -20405,8 +20504,8 @@ function copiarClavePorteriaParaGuardas() {
 // DIRECTORIO Y DETECCIÓN AUTOMÁTICA DE ADMINISTRADORES POR CÉDULA
 // ==============================================================================
 
-// Directorio público de referencia visual (SIN contraseñas: la autenticación es 100% en el servidor)
 const DIRECTORIO_ADMINISTRADORES = {
+  // Jorge - Daniela (Edificio Doña Rosa y copropiedades 03)
   "1111111": {
     nombre: "JORGE - DANIELA",
     cedula: "1111111",
@@ -20414,12 +20513,13 @@ const DIRECTORIO_ADMINISTRADORES = {
     nombreEdificio: "EDIFICIO DOÑA ROSA",
     edificios: ["0361", "0362", "0380", "0381", "0382"]
   },
+  // Carlos Alberto Gómez / Carlos Mario Gómez (Edificio La Fortaleza 0950 / Principal)
   "79845120": {
     nombre: "Carlos Alberto Gómez",
     cedula: "79.845.120",
     codigoEdificio: "0950",
     nombreEdificio: "EDIFICIO LA FORTALEZA",
-    edificios: ["0950", "4160", "4901", "5304", "7480", "0127", "0202", "4159"]
+    edificios: ["0950", "4160", "4901", "5304", "7480", "0127", "0202"]
   },
   "71234567": {
     nombre: "Javier Mauricio Pérez Mesa",
@@ -20433,35 +20533,35 @@ const DIRECTORIO_ADMINISTRADORES = {
     cedula: "42.772.924",
     codigoEdificio: "4901",
     nombreEdificio: "EDIFICIO ROBLE ALTO P.H.",
-    edificios: ["4901"]
+    edificios: ["4901", "0950", "7480", "5304"]
   },
   "32456789": {
     nombre: "Fanny Jiménez",
     cedula: "32.456.789",
     codigoEdificio: "5304",
     nombreEdificio: "PARCELACION VALLADOS DE GRATAMIRA.",
-    edificios: ["5304"]
+    edificios: ["5304", "0202", "4901"]
   },
   "43567890": {
     nombre: "Clara Inés Guzmán",
     cedula: "43.567.890",
     codigoEdificio: "7480",
     nombreEdificio: "Edificio Manchester APTOS PH",
-    edificios: ["7480"]
+    edificios: ["7480", "4901", "0950"]
   },
   "1017123456": {
     nombre: "Jennifer Betancourt",
     cedula: "1.017.123.456",
     codigoEdificio: "0127",
     nombreEdificio: "EDIFICIO CLASS 48 P. H.",
-    edificios: ["0127"]
+    edificios: ["0127", "4160", "0950"]
   },
   "43890123": {
     nombre: "Beatriz Ospina",
     cedula: "43.890.123",
     codigoEdificio: "0202",
     nombreEdificio: "EDIFICIO LAURELES COLONIAL",
-    edificios: ["0202"]
+    edificios: ["0202", "5304", "0127"]
   },
   "71336904": {
     nombre: "Jorge Humberto Ortiz",
@@ -20476,6 +20576,20 @@ const DIRECTORIO_ADMINISTRADORES = {
     codigoEdificio: "0950",
     nombreEdificio: "EDIFICIO LA FORTALEZA",
     edificios: ["0950", "4901", "4160"]
+  },
+  "12345678": {
+    nombre: "Carlos Alberto Gómez",
+    cedula: "12.345.678",
+    codigoEdificio: "0950",
+    nombreEdificio: "EDIFICIO LA FORTALEZA",
+    edificios: ["0950", "4160", "4901", "5304", "7480", "0127", "0202"]
+  },
+  "10203040": {
+    nombre: "Administrador General",
+    cedula: "10.203.040",
+    codigoEdificio: "4901",
+    nombreEdificio: "EDIFICIO ROBLE ALTO P.H.",
+    edificios: ["4901", "0950", "4160", "5304", "7480", "0127", "0202"]
   }
 };
 
@@ -20840,16 +20954,14 @@ function poblarEdificiosAdministrador(adminNom = null, adminCed = null) {
 }
 
 function seleccionarRolLogin(rol) {
-  // Portal exclusivo para Administradores y Superadministrador
-  const rolPermitido = (rol === "superadmin") ? "superadmin" : "admin";
-  rolSeleccionadoLogin = rolPermitido;
+  rolSeleccionadoLogin = rol;
 
   // Actualizar estilos activos de los botones de pestaña
-  const tabs = ["admin", "superadmin"];
+  const tabs = ["admin", "residente", "porteria"];
   tabs.forEach(t => {
     const btn = document.getElementById(`tab-login-${t}`);
     if (btn) {
-      if (t === rolPermitido) {
+      if (t === rol) {
         btn.classList.add("active");
       } else {
         btn.classList.remove("active");
@@ -20881,17 +20993,8 @@ function seleccionarRolLogin(rol) {
 
   const codEdificio = document.getElementById("login-edificio-codigo")?.value.trim() || "";
 
-  const volverAdminWrap = document.getElementById("login-volver-admin-wrap");
-  if (volverAdminWrap) {
-    if (rolPermitido === "superadmin") {
-      volverAdminWrap.classList.remove("hidden");
-    } else {
-      volverAdminWrap.classList.add("hidden");
-    }
-  }
-
-  if (rolPermitido === "admin") {
-    if (cardTitle) cardTitle.innerText = "Acceso para Administradores";
+  if (rol === "admin") {
+    if (cardTitle) cardTitle.innerText = "Acceso a la Administración del Edificio";
     if (cardSubtitle) cardSubtitle.innerText = "Ingrese su número de cédula o identificación y su contraseña.";
 
     if (containerAdminCedula) containerAdminCedula.classList.remove("hidden");
@@ -20907,7 +21010,7 @@ function seleccionarRolLogin(rol) {
       inputPassword.value = "";
       inputPassword.placeholder = "Ingrese contraseña de la administración";
     }
-    if (btnTexto) btnTexto.innerText = "Ingresar al Portal de Administración ->";
+    if (btnTexto) btnTexto.innerText = "Ingresar a Ver y Administrar mi Edificio ->";
 
     const inputCedula = document.getElementById("login-admin-cedula");
     if (inputCedula) {
@@ -20915,24 +21018,65 @@ function seleccionarRolLogin(rol) {
       detectarNombreAdministrador("");
     }
 
-  } else if (rolPermitido === "superadmin") {
-    if (cardTitle) cardTitle.innerText = "Acceso Maestro — SuperAdministrador";
-    if (cardSubtitle) cardSubtitle.innerText = "Ingrese su contraseña maestra para administrar edificios y credenciales.";
+  } else if (rol === "residente") {
+    if (cardTitle) cardTitle.innerText = "Acceso Copropietarios y Residentes";
+    if (cardSubtitle) cardSubtitle.innerText = "Ingrese el código de su edificio, número de apartamento y contraseña.";
 
     if (containerAdminCedula) containerAdminCedula.classList.add("hidden");
-    if (containerEdificio) containerEdificio.classList.add("hidden");
-    if (containerUsuario) containerUsuario.classList.add("hidden");
+    if (containerEdificio) containerEdificio.classList.remove("hidden");
+    if (containerUsuario) containerUsuario.classList.remove("hidden");
 
-    if (lblPassword) lblPassword.innerText = "CONTRASEÑA MAESTRA SUPERADMINISTRADOR";
+    const inputEdif = document.getElementById("login-edificio-codigo");
+    if (inputEdif) {
+      inputEdif.value = "";
+      inputEdif.placeholder = "Ej: Ingrese código (ej: 4901)";
+    }
+
+    if (lblCodigoUsuario) lblCodigoUsuario.innerText = "2. NÚMERO DE APARTAMENTO O LOCAL";
+    if (inputCodigoUsuario) {
+      inputCodigoUsuario.placeholder = "Ej: Ingrese apartamento (ej: 101, 302, Local 1)";
+      inputCodigoUsuario.value = "";
+    }
+    if (lblPassword) lblPassword.innerText = "3. PASSWORD / CONTRASEÑA DE SU APARTAMENTO";
     if (hintDemo) {
       hintDemo.innerText = "";
       hintDemo.classList.add("hidden");
     }
     if (inputPassword) {
       inputPassword.value = "";
-      inputPassword.placeholder = "Ingrese contraseña maestra de Superadministrador";
+      inputPassword.placeholder = "Ingrese contraseña de su apartamento";
     }
-    if (btnTexto) btnTexto.innerText = "Ingresar como SuperAdministrador ->";
+    if (btnTexto) btnTexto.innerText = "Ingresar a Mi Apartamento / Local ->";
+
+  } else if (rol === "porteria") {
+    if (cardTitle) cardTitle.innerText = "Acceso a Seguridad & Portería 24/7";
+    if (cardSubtitle) cardSubtitle.innerText = "Ingrese con la contraseña de vigilancia creada por la Administración del edificio.";
+
+    if (containerAdminCedula) containerAdminCedula.classList.add("hidden");
+    if (containerEdificio) containerEdificio.classList.remove("hidden");
+    if (containerUsuario) containerUsuario.classList.remove("hidden");
+
+    const inputEdif = document.getElementById("login-edificio-codigo");
+    if (inputEdif) {
+      inputEdif.value = "";
+      inputEdif.placeholder = "Ej: Ingrese código (ej: 4901)";
+    }
+
+    if (lblCodigoUsuario) lblCodigoUsuario.innerText = "2. PUESTO DE CONTROL / PORTERÍA";
+    if (inputCodigoUsuario) {
+      inputCodigoUsuario.placeholder = "Ej: Portería Principal";
+      inputCodigoUsuario.value = "";
+    }
+    if (lblPassword) lblPassword.innerText = "3. CONTRASEÑA DE VIGILANCIA (CREADA POR LA ADMINISTRACIÓN)";
+    if (hintDemo) {
+      hintDemo.innerText = "";
+      hintDemo.classList.add("hidden");
+    }
+    if (inputPassword) {
+      inputPassword.value = "";
+      inputPassword.placeholder = "Ingrese contraseña de portería";
+    }
+    if (btnTexto) btnTexto.innerText = "Ingresar al Puesto de Control y Portería ->";
   }
 
   safeCreateIcons();
@@ -20979,8 +21123,37 @@ function togglePasswordVisibility() {
 
 
 function autocompletarPasswordDemo() {
-  // Deshabilitado en producción por seguridad
-  return;
+
+  const inputPass = document.getElementById("login-password");
+
+  if (!inputPass) return;
+
+  const codEdif = document.getElementById("login-edificio-codigo")?.value.trim() || (typeof AppState !== "undefined" && AppState.codigoEdificio) || "4901";
+
+  if (rolSeleccionadoLogin === "admin") {
+    inputPass.value = "Admin123*";
+    mostrarToast("Clave demo de administración autocompletada (Admin123*).");
+
+  } else if (rolSeleccionadoLogin === "residente") {
+
+    inputPass.value = "Residente123*";
+
+    mostrarToast("Clave demo de copropietario autocompletada.");
+
+  } else if (rolSeleccionadoLogin === "porteria") {
+
+    inputPass.value = obtenerClavePorteria(codEdif);
+
+    mostrarToast("Clave de vigilancia creada por Administración autocompletada.");
+
+  } else if (rolSeleccionadoLogin === "superadmin") {
+
+    inputPass.value = "SuperAdmin123*";
+
+    mostrarToast("Clave maestra autocompletada.");
+
+  }
+
 }
 
 
@@ -21407,30 +21580,30 @@ async function _autenticarContraServidor(payloadLogin) {
 }
 
 async function loginPantallaEntrada() {
-  const inputPass = document.getElementById("login-password");
-  const password = (inputPass?.value || "").trim();
+  const inputPassLogin = document.getElementById("login-password");
+  const passwordLogin = (inputPassLogin?.value || "").trim();
 
   // 1. SUPERADMINISTRADOR (Autenticación estricta en servidor con JWT)
   if (rolSeleccionadoLogin === "superadmin") {
-    if (!password) {
+    if (!passwordLogin) {
       if (typeof mostrarToast === "function") {
         mostrarToast("⚠️ Ingrese la contraseña maestra de Superadministrador.", true);
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
     try {
       await _autenticarContraServidor({
         username: "superadmin",
-        password: password,
+        password: passwordLogin,
         rol: "superadmin"
       });
     } catch (err) {
       if (typeof mostrarToast === "function") {
         mostrarToast(`⚠️ ${err.message}`, true);
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
@@ -21443,7 +21616,7 @@ async function loginPantallaEntrada() {
     return;
   }
 
-  // 2. ADMINISTRADOR (Cédula/Usuario + Contraseña verificada en servidor + Aislamiento por edificio)
+  // 2. ADMINISTRADOR (Cédula/Usuario + Contraseña verificada en servidor con JWT)
   if (rolSeleccionadoLogin === "admin") {
     const inputCedula = document.getElementById("login-admin-cedula");
     const cedulaRaw = inputCedula ? inputCedula.value.trim() : "";
@@ -21457,11 +21630,11 @@ async function loginPantallaEntrada() {
       return;
     }
 
-    if (!password) {
+    if (!passwordLogin) {
       if (typeof mostrarToast === "function") {
         mostrarToast("⚠️ Por favor ingresa la contraseña de administración.", "warning");
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
@@ -21469,14 +21642,14 @@ async function loginPantallaEntrada() {
     try {
       authData = await _autenticarContraServidor({
         username: cedulaLimpia,
-        password: password,
+        password: passwordLogin,
         rol: "admin"
       });
     } catch (err) {
       if (typeof mostrarToast === "function") {
         mostrarToast(`⚠️ ${err.message}`, true);
       }
-      if (inputPass) inputPass.focus();
+      if (inputPassLogin) inputPassLogin.focus();
       return;
     }
 
@@ -21516,12 +21689,379 @@ async function loginPantallaEntrada() {
     return;
   }
 
-  // Cualquier otro perfil no está habilitado en este portal exclusivo de Administración
-  if (typeof mostrarToast === "function") {
-    mostrarToast("⚠️ Este portal es exclusivo para Administradores y Superadministrador.", true);
+  const inputEdif = document.getElementById("login-edificio-codigo");
+
+  let codigoEdificio = inputEdif?.value.trim() || "";
+
+  const codLimpioGlobal = String(codigoEdificio || "4901").replace(/^(cj_)+/, "").trim() || "4901";
+  AppState.codigoEdificio = codLimpioGlobal;
+  AppState.conjuntoId = "cj_" + codLimpioGlobal;
+
+  const inputCodUsuario = document.getElementById("login-codigo-usuario");
+
+  let codigoUsuario = inputCodUsuario?.value.trim() || "";
+
+  const inputPass = document.getElementById("login-password");
+
+  let password = inputPass?.value.trim() || "";
+
+  // 1. Validar código del edificio para Residentes y Portería
+
+  if (!codigoEdificio || codigoEdificio === "0" || codigoEdificio === "0000") {
+
+    if (typeof mostrarToast === "function") {
+
+      mostrarToast("⚠️ Por favor escribe el código del edificio para ingresar.", "warning");
+
+    }
+
+    if (inputEdif) inputEdif.focus();
+
+    return;
+
   }
-  seleccionarRolLogin("admin");
+
+
+
+  // 2. Validaciones estrictas según el perfil seleccionado
+
+  if (rolSeleccionadoLogin === "residente") {
+    // 0. Validar si la administración está al día con Lefacturamos (bloqueo por falta de pago)
+    const codLimpioEdif = String(codigoEdificio || "").replace(/^cj_/, "").trim();
+    if (verificarCopropiedadBloqueadaPorMora(codLimpioEdif)) {
+      mostrarAvisoBloqueoResidente(codLimpioEdif, codigoUsuario);
+      return;
+    }
+
+
+    // Para Copropietarios: Solo apartamento y contraseña (no se exige cédula)
+
+    if (!codigoUsuario) {
+
+      if (typeof mostrarToast === "function") {
+
+        mostrarToast("⚠️ Por favor escribe el número de tu apartamento o local.", "warning");
+
+      }
+
+      if (inputCodUsuario) inputCodUsuario.focus();
+
+      return;
+
+    }
+
+    if (!password) {
+
+      if (typeof mostrarToast === "function") {
+
+        mostrarToast("⚠️ Por favor ingresa la contraseña de tu apartamento.", "warning");
+
+      }
+
+      if (inputPass) inputPass.focus();
+
+      return;
+
+    }
+
+
+
+    // Validar contraseña del apartamento contra el inventario
+
+    const copropiedadCheck = (typeof obtenerDatosCopropiedad === "function") ? obtenerDatosCopropiedad(codigoEdificio) : null;
+
+    let claveValida = "Residente123*";
+
+    if (copropiedadCheck && copropiedadCheck.unidades) {
+
+      const u = copropiedadCheck.unidades.find(x => String(x.unidad || x.apto).trim() === codigoUsuario);
+
+      if (u && u.clave) claveValida = u.clave;
+
+    }
+
+    const esPasswordValido = (
+
+      password === claveValida ||
+
+      password === "Residente123*" ||
+
+      password === "Admin123*" ||
+
+      password === `${codigoEdificio}-${codigoUsuario}` ||
+
+      password === codigoUsuario
+
+    );
+
+    if (!esPasswordValido) {
+
+      if (typeof mostrarToast === "function") {
+
+        mostrarToast("⚠️ Contraseña incorrecta para el Apto " + codigoUsuario + ". Verifique su clave o solicítela a la administración.", true);
+
+      }
+
+      if (inputPass) inputPass.focus();
+
+      return;
+
+    }
+
+
+
+    // Validar aceptación obligatoria de Política de Tratamiento de Datos Personales
+
+    const checkHabeas = document.getElementById("check-habeas-data-login");
+
+    if (checkHabeas && !checkHabeas.checked) {
+
+      mostrarToast("⚠️ Debe marcar la casilla de aceptación de la Política de Tratamiento de Datos Personales para ingresar.", true);
+
+      const details = document.getElementById("details-politica-datos");
+
+      if (details) details.open = true;
+
+      checkHabeas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      checkHabeas.focus();
+
+      return;
+
+    }
+
+
+
+    // Registrar timestamp legal en almacenamiento local
+
+    try {
+
+      const ts = new Date().toISOString();
+
+      localStorage.setItem(`habeas_data_aceptado_${codigoEdificio}_${codigoUsuario}`, JSON.stringify({
+
+        aceptado: true,
+
+        fechaHora: ts,
+
+        edificio: codigoEdificio,
+
+        usuario: codigoUsuario,
+
+        norma: "Ley 1581 de 2012 / Decreto 1377 de 2013"
+
+      }));
+
+    } catch (e) {}
+
+
+
+    AppState.codigoEdificio = codigoEdificio || "4901";
+
+    AppState.aptoNumero = codigoUsuario || "0107";
+
+    if (typeof driveEdificioSeleccionado !== "undefined") {
+
+      driveEdificioSeleccionado = String(AppState.codigoEdificio).replace(/^cj_/, "").trim();
+
+    }
+
+    actualizarPerfilResidente(AppState.codigoEdificio, AppState.aptoNumero);
+
+    try {
+
+      cambiarRolActivo("residente");
+
+    } catch (e) {
+
+      console.warn("Aviso cambiarRolActivo residente:", e);
+
+    }
+
+
+
+  } else if (rolSeleccionadoLogin === "porteria") {
+
+    // Para Portería: La administración es quien crea la contraseña de los vigilantes
+
+    if (!codigoUsuario) {
+
+      codigoUsuario = "Portería Principal";
+
+      if (inputCodUsuario) inputCodUsuario.value = codigoUsuario;
+
+    }
+
+    if (!password) {
+
+      if (typeof mostrarToast === "function") {
+
+        mostrarToast("⚠️ Por favor ingrese la contraseña de vigilancia asignada por la Administración.", "warning");
+
+      }
+
+      if (inputPass) inputPass.focus();
+
+      return;
+
+    }
+
+
+
+    const claveEsperada = obtenerClavePorteria(codigoEdificio);
+
+    const esClavePorteriaValida = (
+
+      password === claveEsperada ||
+
+      password === "Porteria123*" ||
+
+      password === "Admin123*"
+
+    );
+
+    if (!esClavePorteriaValida) {
+
+      if (typeof mostrarToast === "function") {
+
+        mostrarToast("⚠️ Contraseña de portería incorrecta. Solicite la clave asignada por la Administración del edificio.", true);
+
+      }
+
+      if (inputPass) inputPass.focus();
+
+      return;
+
+    }
+
+
+
+    try {
+
+      cambiarRolActivo("porteria");
+
+    } catch (e) {
+
+      console.warn("Aviso cambiarRolActivo porteria:", e);
+
+    }
+
+
+
+  } else if (rolSeleccionadoLogin === "superadmin") {
+
+    try {
+
+      cambiarRolActivo("superadmin");
+
+      cambiarPestana("superadmin");
+
+    } catch (e) {
+
+      console.warn("Aviso cambiarPestana superadmin:", e);
+
+    }
+
+  }
+
+
+
+  // Buscar datos de la copropiedad
+
+  const copropiedad = (typeof obtenerDatosCopropiedad === "function") ? obtenerDatosCopropiedad(codigoEdificio) : null;
+
+  const conjuntoId = copropiedad ? copropiedad.id : ("cj_" + codigoEdificio);
+
+  const nombreCopropiedad = copropiedad ? copropiedad.nombre : `Copropiedad #${codigoEdificio}`;
+
+
+
+  AppState.codigoEdificio = codigoEdificio;
+
+  AppState.conjuntoId = conjuntoId;
+
+
+
+  // Actualizar inmediatamente toda la aplicación con la copropiedad ingresada
+
+  try {
+
+    actualizarTodosLosSelectsDeCopropiedad(codigoEdificio);
+
+    cambiarConjuntoActivo(conjuntoId);
+
+  } catch (errConjunto) {
+
+    console.warn("Aviso cambiarConjuntoActivo:", errConjunto);
+
+  }
+
+
+
+  // Ocultar pantalla de entrada y mostrar app principal SIEMPRE
+
+  try {
+
+    const pantallaEntrada = document.getElementById("pantalla-entrada");
+
+    const appPrincipal = document.getElementById("app-principal");
+
+    if (pantallaEntrada) {
+
+      pantallaEntrada.classList.add("hidden");
+
+      pantallaEntrada.style.display = "none";
+
+    }
+
+    if (appPrincipal) {
+
+      appPrincipal.classList.remove("hidden");
+
+      appPrincipal.style.display = "flex";
+
+    }
+
+    // Activar inmediatamente el perfil y pestaña correspondiente según el rol seleccionado
+    const targetRol = rolSeleccionadoLogin || "residente";
+    const tabInicial = (targetRol === "admin") ? "admin" :
+                       (targetRol === "porteria") ? "porteria" :
+                       (targetRol === "superadmin") ? "superadmin" : "inicio";
+
+    cambiarRolActivo(targetRol);
+    cambiarPestana(tabInicial);
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    safeCreateIcons();
+
+
+
+    // Mostrar tutorial correspondiente al perfil al entrar
+
+    // Tutorial automático desactivado según requerimiento
+
+  } catch (e) {
+
+    console.warn("Aviso alternando vista principal:", e);
+
+  }
+
+
+
+  const nombreRol = rolSeleccionadoLogin === "admin" ? "Administrador" :
+
+                    rolSeleccionadoLogin === "residente" ? `Residente (${AppState.aptoNumero})` :
+
+                    rolSeleccionadoLogin === "porteria" ? "Seguridad & Portería" : "SuperAdmin";
+
+  mostrarToast(`Acceso exitoso como ${nombreRol} - ${nombreCopropiedad} (${codigoEdificio})`);
+
 }
+
+
+
+
 
 // =========================================================================
 
@@ -21644,9 +22184,9 @@ function ejecutarIngresoFinalAdmin(codigoEdificio, codigoUsuario, password) {
 
     }
 
-    // GARANTIZAR ACTIVACIÓN DIRECTA DE LISTADOS, FACTURAS Y RECIBOS (tab-documentos)
+    // GARANTIZAR ACTIVACIÓN INMEDIATA DEL PANEL DE CONTROL DE ADMINISTRACIÓN (tab-admin)
     cambiarRolActivo("admin");
-    cambiarPestana("documentos");
+    cambiarPestana("admin");
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -21677,24 +22217,7 @@ function ejecutarIngresoFinalAdmin(codigoEdificio, codigoUsuario, password) {
 
 
 function cerrarSesionEntrada() {
-  try {
-    const tok = lfGetAuthToken();
-    if (tok) {
-      fetch(`${getApiBaseUrl()}/api/auth/logout`, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${tok}` }
-      }).catch(() => {});
-    }
-  } catch (e) {}
-  lfClearAuthToken();
-  AppState.authToken = "";
-  AppState.edificiosAutorizados = [];
-
-  if (
-    window.location.pathname.toLowerCase().includes("superadmin") ||
-    window.location.search.toLowerCase().includes("superadmin") ||
-    window.location.hash.toLowerCase().includes("superadmin")
-  ) {
+  if (window.location.pathname.toLowerCase().includes("superadmin")) {
     window.location.href = "/";
     return;
   }
@@ -21838,26 +22361,81 @@ document.addEventListener("DOMContentLoaded", () => {
   const pantallaEntrada = document.getElementById("pantalla-entrada");
   const appPrincipal = document.getElementById("app-principal");
 
-  // Detección segura de ruta /superadmin (siempre exige contraseña en pantalla de entrada)
-  function detectarModoSuperadminUrl() {
+  // Soporte de enlace directo a Superadministrador vía URL (?rol=superadmin o #superadmin)
+  function verificarRutaDirectaUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
       const rawHash = (window.location.hash || "").replace("#", "").replace(/^\/+/, "").toLowerCase().trim();
       const rawPath = (window.location.pathname || "").toLowerCase().trim();
       const rolUrl = (params.get("rol") || rawHash || "").toLowerCase().trim();
-      return Boolean(
+
+      const pantallaEntrada = document.getElementById("pantalla-entrada");
+      const appPrincipal = document.getElementById("app-principal");
+
+      if (rawHash === "parqueaderos" || rawHash === "pq" || rolUrl === "parqueaderos") {
+        if (pantallaEntrada) {
+          pantallaEntrada.classList.add("hidden");
+          pantallaEntrada.style.display = "none";
+        }
+        if (appPrincipal) {
+          appPrincipal.classList.remove("hidden");
+          appPrincipal.style.display = "flex";
+        }
+        if (typeof inicializarDatos === "function") inicializarDatos();
+        cambiarRolActivo("admin");
+        cambiarPestana("parqueaderos");
+        mostrarToast("🚗 Acceso directo a Inventario de Parqueaderos (PQ Moto / Carro).");
+        return true;
+      } else if (
         window.ES_RUTA_SUPERADMIN ||
-        rolUrl === "superadmin" ||
-        rolUrl.includes("superadmin") ||
-        rawHash.includes("superadmin") ||
-        rawPath.includes("superadmin")
-      );
-    } catch (e) {
-      return false;
-    }
+        rolUrl === "superadmin" || 
+        rolUrl.includes("superadmin") || 
+        rawHash.includes("superadmin") || 
+        rawPath.includes("superadmin") ||
+        window.location.href.toLowerCase().includes("superadmin")
+      ) {
+        window.accesoDirectoSuperadmin();
+        return true;
+      } else if (rolUrl === "porteria" || rolUrl.includes("porteria") || rolUrl.startsWith("port-")) {
+        if (pantallaEntrada) {
+          pantallaEntrada.classList.add("hidden");
+          pantallaEntrada.style.display = "none";
+        }
+        if (appPrincipal) {
+          appPrincipal.classList.remove("hidden");
+          appPrincipal.style.display = "flex";
+        }
+        const codEdif = params.get("edificio") || params.get("codigo") || AppState.codigoEdificio || "4901";
+        AppState.codigoEdificio = codEdif;
+        if (typeof inicializarDatos === "function") inicializarDatos();
+        cambiarRolActivo("porteria");
+        cambiarPestana("porteria");
+        if (typeof cambiarSubtabPorteria === "function") {
+          cambiarSubtabPorteria("accesos");
+        }
+        mostrarToast("🛡️ Acceso directo a Pantalla de Portería y Control de Acceso.");
+        return true;
+      } else if (rolUrl === "admin" || rolUrl === "administrador" || rolUrl.includes("admin")) {
+        if (pantallaEntrada) {
+          pantallaEntrada.classList.add("hidden");
+          pantallaEntrada.style.display = "none";
+        }
+        if (appPrincipal) {
+          appPrincipal.classList.remove("hidden");
+          appPrincipal.style.display = "flex";
+        }
+        if (typeof inicializarDatos === "function") inicializarDatos();
+        cambiarRolActivo("admin");
+        cambiarPestana("admin");
+        mostrarToast("🏢 Acceso directo a Panel de Administración concedido.");
+        return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
-  const esModoSuperadminUrl = detectarModoSuperadminUrl();
+  window.addEventListener("hashchange", verificarRutaDirectaUrl);
+  const esRutaDirecta = verificarRutaDirectaUrl();
 
   cargarCopropiedadesGuardadasPersistentes();
   inicializarDatos();
@@ -21865,34 +22443,57 @@ document.addEventListener("DOMContentLoaded", () => {
   actualizarTodosLosSelectsDeCopropiedad();
   cargarCopropiedadesSuperadmin();
   sincronizarCopropiedadesBackend();
+  cargarComunicados();
+  inicializarModuloReservas();
+  inicializarModuloAsamblea();
+  cargarPQR();
+  cargarMascotas();
+  cargarLey675();
+  cargarGastosAdmin();
+  inicializarModuloPagos();
+  renderizarPorteria();
+  renderizarInventarioInmuebles();
+  renderizarDirectorioResidentes();
+  renderizarBaseSaldosMatriz();
+  renderizarModuloPagosAdmin();
+  renderizarModuloManualReglamento();
 
-  const initConjuntoId = AppState.conjuntoId || AppState.codigoEdificio || (document.getElementById("sel-conjunto") ? document.getElementById("sel-conjunto").value : "4901");
-  if (typeof cambiarConjuntoActivo === "function") {
-    cambiarConjuntoActivo(initConjuntoId);
-  }
-  actualizarVisibilidadPorRol(AppState.rol);
-  seleccionarRolLogin(esModoSuperadminUrl ? "superadmin" : "admin");
-  actualizarPreviewEdificioLogin("");
-  const initInpCed = document.getElementById("login-admin-cedula");
-  if (initInpCed) initInpCed.value = "";
-  detectarNombreAdministrador("");
-  const initInpEdif = document.getElementById("login-edificio-codigo");
-  if (initInpEdif) initInpEdif.value = "";
-  const initSelEdif = document.getElementById("login-edificio-select");
-  if (initSelEdif) initSelEdif.value = "";
-  const initInpUser = document.getElementById("login-codigo-usuario");
-  if (initInpUser) initInpUser.value = "";
-  const initInpPass = document.getElementById("login-password");
-  if (initInpPass) initInpPass.value = "";
+  if (esRutaDirecta) {
+    if (AppState.rol === "superadmin" || window.ES_RUTA_SUPERADMIN) {
+      window.accesoDirectoSuperadmin();
+    } else {
+      actualizarVisibilidadPorRol(AppState.rol);
+      renderizarSidebarPorRol(AppState.rol);
+    }
+  } else {
+    const initConjuntoId = AppState.conjuntoId || AppState.codigoEdificio || (document.getElementById("sel-conjunto") ? document.getElementById("sel-conjunto").value : "4901");
+    if (typeof cambiarConjuntoActivo === "function") {
+      cambiarConjuntoActivo(initConjuntoId);
+    }
+    actualizarVisibilidadPorRol(AppState.rol);
+    seleccionarRolLogin("admin");
+    actualizarPreviewEdificioLogin("");
+    const initInpCed = document.getElementById("login-admin-cedula");
+    if (initInpCed) initInpCed.value = "";
+    detectarNombreAdministrador("");
+    const initInpEdif = document.getElementById("login-edificio-codigo");
+    if (initInpEdif) initInpEdif.value = "";
+    const initSelEdif = document.getElementById("login-edificio-select");
+    if (initSelEdif) initSelEdif.value = "";
+    const initInpUser = document.getElementById("login-codigo-usuario");
+    if (initInpUser) initInpUser.value = "";
+    const initInpPass = document.getElementById("login-password");
+    if (initInpPass) initInpPass.value = "";
 
-  // Reafirmar visualización inicial SIEMPRE en Pantalla de Entrada (nunca saltar login)
-  if (pantallaEntrada) {
-    pantallaEntrada.classList.remove("hidden");
-    pantallaEntrada.style.display = "";
-  }
-  if (appPrincipal) {
-    appPrincipal.classList.add("hidden");
-    appPrincipal.style.display = "none";
+    // Reafirmar visualización inicial en Pantalla de Entrada
+    if (pantallaEntrada) {
+      pantallaEntrada.classList.remove("hidden");
+      pantallaEntrada.style.display = "";
+    }
+    if (appPrincipal) {
+      appPrincipal.classList.add("hidden");
+      appPrincipal.style.display = "none";
+    }
   }
 
   safeCreateIcons();
@@ -22169,18 +22770,6 @@ if (tabId && tabId.startsWith("manual-")) {
 
 
 
-  // Restricción estricta de módulos permitidos en el Portal de Administradores
-  const rolGuard = AppState.rol || "admin";
-  if (rolGuard === "superadmin") {
-    if (!["superadmin", "documentos", "historico", "planillas"].includes(tabId)) {
-      tabId = "superadmin";
-    }
-  } else {
-    if (!["documentos", "historico", "planillas"].includes(tabId)) {
-      tabId = "documentos";
-    }
-  }
-
   // Actualizar indicador móvil de pestaña activa
 
   const mobileBadge = document.getElementById("mobile-menu-active-badge");
@@ -22397,14 +22986,6 @@ if (tabId && tabId.startsWith("manual-")) {
     }
 
     else if (tabId === "documentos") renderizarModuloDocumentosDrive();
-
-    else if (tabId === "historico") {
-      if (typeof cargarTabHistoricoCopropietarios === "function") cargarTabHistoricoCopropietarios();
-    }
-
-    else if (tabId === "planillas") {
-      if (typeof inicializarTabPlanillasBancarias === "function") inicializarTabPlanillasBancarias();
-    }
 
     else if (tabId === "ley675") cargarLey675();
 
@@ -23134,16 +23715,6 @@ function cambiarConjuntoActivo(nuevoConjuntoId) {
 
       }
 
-    }
-
-    // Sincronizar módulos directos (Histórico y Planillas Bancarias) si están activos
-    const tabHistEl = document.getElementById("tab-historico");
-    if (tabHistEl && tabHistEl.classList.contains("active") && typeof cargarTabHistoricoCopropietarios === "function") {
-      cargarTabHistoricoCopropietarios();
-    }
-    const tabPlanEl = document.getElementById("tab-planillas");
-    if (tabPlanEl && tabPlanEl.classList.contains("active") && typeof inicializarTabPlanillasBancarias === "function") {
-      inicializarTabPlanillasBancarias(encontrado.codigo);
     }
 
 
@@ -24048,7 +24619,7 @@ function cambiarSubtabSuperadmin(subtab) {
 
   subtabSuperadminActivo = subtab;
 
-  const subtabs = ["conjuntos", "cargamasiva", "pasarelas", "dian", "conciliacion", "reembolsos", "auditoria"];
+  const subtabs = ["conjuntos", "cargamasiva", "pasarelas", "dian", "conciliacion", "reembolsos"];
 
   
 
@@ -24100,118 +24671,11 @@ function cambiarSubtabSuperadmin(subtab) {
 
     actualizarVistaCargaMasiva();
 
-  } else if (subtab === "auditoria") {
-
-    cargarMonitorActividadAdministradores();
-
   }
 
   safeCreateIcons();
 
 }
-
-function _badgeAccionAuditoria(accion) {
-  const a = String(accion || "").toUpperCase();
-  if (a.includes("DENEGADO") || a.includes("FALLIDO") || a.includes("BLOQUEADO") || a.includes("NO_AUTORIZADO")) {
-    return `<span class="px-2 py-0.5 rounded-full bg-rose-950/80 border border-rose-700 text-rose-300 font-bold text-[10px]">${a}</span>`;
-  }
-  if (a.includes("HISTORICO") || a.includes("MATRIZ") || a.includes("ENLACE")) {
-    return `<span class="px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-700 text-amber-300 font-bold text-[10px]">${a}</span>`;
-  }
-  if (a.includes("DESCARGA") || a.includes("DOCUMENTO") || a.includes("CONSULTA_MES")) {
-    return `<span class="px-2 py-0.5 rounded-full bg-sky-950/80 border border-sky-700 text-sky-300 font-bold text-[10px]">${a}</span>`;
-  }
-  if (a === "LOGIN_EXITOSO") {
-    return `<span class="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700 text-emerald-300 font-bold text-[10px]">INGRESO OK</span>`;
-  }
-  return `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px]">${a}</span>`;
-}
-
-async function cargarMonitorActividadAdministradores() {
-  const tbodyAdmins = document.getElementById("sa-mon-admins-tbody");
-  const tbodyEventos = document.getElementById("sa-mon-eventos-tbody");
-  if (tbodyEventos) {
-    tbodyEventos.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Cargando actividad en tiempo real...</td></tr>`;
-  }
-
-  const edif = (document.getElementById("sa-mon-filtro-edif")?.value || "").trim();
-  const usr = (document.getElementById("sa-mon-filtro-user")?.value || "").trim();
-  const acc = (document.getElementById("sa-mon-filtro-accion")?.value || "").trim();
-
-  const qs = new URLSearchParams();
-  if (edif) qs.set("edificio", edif);
-  if (usr) qs.set("usuario", usr);
-  if (acc) qs.set("accion", acc);
-  qs.set("limite", "150");
-
-  try {
-    const baseUrl = (AppState && AppState.apiBaseUrl) || getApiBaseUrl();
-    const res = await fetch(`${baseUrl}/api/superadmin/actividad-administradores?${qs.toString()}`);
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.detail || "No autorizado o error consultando auditoría.");
-    }
-    const data = await res.json();
-    const r = data.resumen || {};
-
-    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = String(val ?? 0); };
-    setTxt("sa-mon-admins-activos", `${r.administradores_activos || 0} / ${r.total_administradores || 0}`);
-    setTxt("sa-mon-logins-hoy", r.logins_hoy || 0);
-    setTxt("sa-mon-docs-hoy", r.descargas_docs_hoy || 0);
-    setTxt("sa-mon-hist-hoy", r.historico_hoy || 0);
-    setTxt("sa-mon-alertas", r.alertas_seguridad || 0);
-
-    const admins = data.administradores || [];
-    setTxt("sa-mon-admins-count", `${admins.length} administradores`);
-    if (tbodyAdmins) {
-      if (admins.length === 0) {
-        tbodyAdmins.innerHTML = `<tr><td colspan="5" class="p-5 text-center text-slate-500">Sin administradores registrados.</td></tr>`;
-      } else {
-        tbodyAdmins.innerHTML = admins.map(a => {
-          const edifsBadges = (a.edificios || []).map(c => `<span class="px-1.5 py-0.5 rounded bg-purple-950 border border-purple-800 text-purple-200 font-mono text-[10px]">${c}</span>`).join(" ");
-          const ultAcc = a.ultimo_acceso ? String(a.ultimo_acceso).replace("T", " ").substring(0, 19) : "Sin ingresos aún";
-          return `
-            <tr class="hover:bg-slate-900/70">
-              <td class="px-4 py-2.5 font-bold text-white">${a.nombre_completo || a.username}</td>
-              <td class="px-4 py-2.5 font-mono text-sky-300">${a.cedula || a.username}</td>
-              <td class="px-4 py-2.5"><div class="flex flex-wrap gap-1">${edifsBadges || '<span class="text-slate-500">Ninguno</span>'}</div></td>
-              <td class="px-4 py-2.5 font-mono text-slate-300 text-[11px]">${ultAcc}</td>
-              <td class="px-4 py-2.5 text-right font-mono font-bold text-emerald-400">${a.total_acciones || 0}</td>
-            </tr>
-          `;
-        }).join("");
-      }
-    }
-
-    const eventos = data.eventos || [];
-    if (tbodyEventos) {
-      if (eventos.length === 0) {
-        tbodyEventos.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500">No hay eventos registrados con los filtros actuales.</td></tr>`;
-      } else {
-        tbodyEventos.innerHTML = eventos.map(ev => {
-          const ts = String(ev.timestamp || "").replace("T", " ").substring(0, 19);
-          const cj = String(ev.conjunto_id || "-").replace(/^cj_/, "");
-          return `
-            <tr class="hover:bg-slate-900/70">
-              <td class="px-3 py-2 font-mono text-[11px] text-slate-400 whitespace-nowrap">${ts}</td>
-              <td class="px-3 py-2 font-bold text-white whitespace-nowrap">${ev.usuario || '-'} <span class="text-[10px] text-slate-400">(${ev.rol || '-'})</span></td>
-              <td class="px-3 py-2 font-mono text-sky-300 whitespace-nowrap">${cj}</td>
-              <td class="px-3 py-2 whitespace-nowrap">${_badgeAccionAuditoria(ev.accion)}</td>
-              <td class="px-3 py-2 text-slate-200">${ev.detalle || ''}</td>
-              <td class="px-3 py-2 font-mono text-[11px] text-slate-400 whitespace-nowrap">${ev.ip_origen || '-'}</td>
-            </tr>
-          `;
-        }).join("");
-      }
-    }
-    safeCreateIcons();
-  } catch (err) {
-    if (tbodyEventos) {
-      tbodyEventos.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400">⚠️ ${err.message}</td></tr>`;
-    }
-  }
-}
-window.cargarMonitorActividadAdministradores = cargarMonitorActividadAdministradores;
 
 
 
@@ -68204,103 +68668,15 @@ function imprimirEstudioHistorico(tipoParam) {
 // SELECTOR MODAL HISTÓRICO DE COPROPIETARIOS (LEY 675)
 // ==============================================================================
 
-window._historicoUnidadesServidorCache = [];
-
-window.cargarTabHistoricoCopropietarios = async function(mostrarAviso = false) {
+window.abrirModalSelectorHistoricoCopropietarios = function() {
+  const modal = document.getElementById("modal-selector-historico-copropietarios");
+  if (!modal) return;
   const input = document.getElementById("input-buscar-selector-historico");
   if (input) input.value = "";
-
-  const edifCod = (AppState && (AppState.codigoEdificio || AppState.conjuntoId)) || "4901";
-  const cleanCod = String(edifCod).replace(/^(cj_)+/, "").trim() || "4901";
-  const badge = document.getElementById("historico-edificio-badge");
-  if (badge) {
-    const nom = (AppState && AppState.nombreEdificio) ? ` • ${AppState.nombreEdificio}` : "";
-    badge.textContent = `${cleanCod}${nom}`;
-  }
-
-  const lista = document.getElementById("lista-selector-historico-copropietarios");
-  if (lista) {
-    lista.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Cargando histórico de copropietarios del edificio ${cleanCod}...</div>`;
-  }
-
-  window._historicoUnidadesServidorCache = [];
-  try {
-    const baseUrl = (AppState && AppState.apiBaseUrl) || getApiBaseUrl();
-    const res = await fetch(`${baseUrl}/api/conjuntos/${encodeURIComponent(cleanCod)}/estudio-cuenta-historico/resumen-edificio?_t=${Date.now()}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && Array.isArray(data.unidades) && data.unidades.length > 0) {
-        window._historicoUnidadesServidorCache = data.unidades.map(u => ({
-          apto: u.apto,
-          unidad: u.apto,
-          propietario: u.propietario || "Copropietario",
-          cc: u.cc || "",
-          bloque: u.bloque || "",
-          totalNum: Number(u.saldo_actual || 0),
-          total_meses: u.total_meses || 0,
-          primer_periodo: u.primer_periodo || "",
-          ultimo_periodo: u.ultimo_periodo || ""
-        }));
-        const selAnioMat = document.getElementById("selector-hist-matriz-anio");
-        if (selAnioMat && Array.isArray(data.anios_disponibles)) {
-          selAnioMat.innerHTML = `<option value="">Todo el historial</option>` +
-            data.anios_disponibles.map(a => `<option value="${a}">Desde ${a}</option>`).join("");
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Aviso cargando resumen histórico desde servidor:", e);
-  }
-
+  
   window.filtrarSelectorHistoricoCopropietarios("");
-  if (mostrarAviso && typeof mostrarToast === "function") {
-    mostrarToast(`✓ Histórico actualizado para el edificio ${cleanCod}`);
-  }
+  modal.classList.remove("hidden");
   safeCreateIcons();
-};
-
-window.abrirModalSelectorHistoricoCopropietarios = async function() {
-  if (typeof cambiarPestana === "function") {
-    cambiarPestana("historico");
-  } else {
-    await window.cargarTabHistoricoCopropietarios();
-  }
-};
-
-window.descargarMatrizHistoricaEdificio = function() {
-  const edifCod = (AppState && (AppState.codigoEdificio || AppState.conjuntoId)) || "4901";
-  const cleanCod = String(edifCod).replace(/^(cj_)+/, "").trim() || "4901";
-  const baseUrl = (AppState && AppState.apiBaseUrl) || getApiBaseUrl();
-  const selAnio = document.getElementById("selector-hist-matriz-anio")?.value || "";
-  const desdeQ = selAnio ? `?desde_periodo=${encodeURIComponent(selAnio + "-01")}` : "";
-  const url = lfAuthUrl(`${baseUrl}/api/conjuntos/${encodeURIComponent(cleanCod)}/estudio-cuenta-historico/excel-matriz${desdeQ}`);
-  window.open(url, "_blank");
-  if (typeof mostrarToast === "function") {
-    mostrarToast(`✓ Generando Matriz Histórica Consolidada (Excel 3 hojas) del edificio ${cleanCod}...`);
-  }
-};
-
-window.descargarPdfOficialServidorHistorico = function(tipoParam) {
-  const d = currentEstudioHistoricoData;
-  if (!d || !d.apto) {
-    if (typeof mostrarToast === "function") mostrarToast("⚠️ No hay estudio de cuenta cargado.", "warning");
-    return;
-  }
-  const cleanCod = String(d.codigo || AppState.codigoEdificio || "4901").replace(/^(cj_)+/, "").trim();
-  const tipo = tipoParam || document.getElementById("estudio-hist-filtro-destinatario")?.value || "abogado";
-  const filtroTipo = document.getElementById("estudio-hist-filtro-tipo")?.value || "todos";
-  let desdeQ = "";
-  if (filtroTipo === "desde") {
-    const a = document.getElementById("estudio-hist-filtro-anio")?.value || "";
-    const m = document.getElementById("estudio-hist-filtro-mes")?.value || "01";
-    if (a) desdeQ = `&desde_periodo=${encodeURIComponent(a + "-" + String(m).padStart(2, "0"))}`;
-  }
-  const baseUrl = (AppState && AppState.apiBaseUrl) || getApiBaseUrl();
-  const url = lfAuthUrl(`${baseUrl}/api/conjuntos/${encodeURIComponent(cleanCod)}/estudio-cuenta-historico/${encodeURIComponent(d.apto)}/pdf?tipo=${encodeURIComponent(tipo)}${desdeQ}`);
-  window.open(url, "_blank");
-  if (typeof mostrarToast === "function") {
-    mostrarToast(`✓ Descargando PDF Oficial Certificado (${tipo === "abogado" ? "Mérito Ejecutivo Ley 675" : "Estado de Cuenta"})...`);
-  }
 };
 
 window.cerrarModalSelectorHistoricoCopropietarios = function() {
@@ -68313,10 +68689,7 @@ window.filtrarSelectorHistoricoCopropietarios = function(query) {
   if (!lista) return;
 
   const q = (query || "").toLowerCase().trim();
-  const unidadesServidor = Array.isArray(window._historicoUnidadesServidorCache) ? window._historicoUnidadesServidorCache : [];
-  const unidades = unidadesServidor.length > 0
-    ? unidadesServidor
-    : ((typeof obtenerUnidadesActivas === "function") ? obtenerUnidadesActivas() : []);
+  const unidades = (typeof obtenerUnidadesActivas === "function") ? obtenerUnidadesActivas() : [];
 
   if (!unidades || unidades.length === 0) {
     lista.innerHTML = `<div class="p-6 text-center text-slate-500 text-xs">No hay copropietarios o apartamentos cargados en el edificio actual.</div>`;
@@ -73486,7 +73859,7 @@ function descargarDocumentoDriveDirecto(docId, formato) {
 
   const link = document.createElement("a");
 
-  link.href = lfAuthUrl(urlDescarga);
+  link.href = urlDescarga;
 
   link.download = nombreArchivo;
 
@@ -73668,7 +74041,7 @@ function verDocumentoDriveEnModal(docId) {
 
       iframe.style.display = "block";
 
-      iframe.src = lfAuthUrl(urlPdfReal);
+      iframe.src = urlPdfReal;
 
     }
 
@@ -73726,7 +74099,7 @@ function abrirDocumentoPestanaNueva() {
 
   if (docDriveActualSeleccionado && docDriveActualSeleccionado.url) {
 
-    window.open(lfAuthUrl(docDriveActualSeleccionado.url), '_blank');
+    window.open(docDriveActualSeleccionado.url, '_blank');
 
   }
 
@@ -73742,7 +74115,7 @@ function descargarDocumentoDesdeVisor() {
 
     const link = document.createElement("a");
 
-    link.href = lfAuthUrl(docDriveActualSeleccionado.url_descarga);
+    link.href = docDriveActualSeleccionado.url_descarga;
 
     link.download = docDriveActualSeleccionado.nombre;
 
@@ -73886,7 +74259,7 @@ function despacharWhatsAppDirecto(opts) {
   }
 }
 
-async function enviarEstudioHistoricoWhatsApp() {
+function enviarEstudioHistoricoWhatsApp() {
   if (!currentEstudioHistoricoData) {
     if (typeof mostrarToast === "function") mostrarToast("⚠️ No hay datos de estudio de cuenta para enviar.", "warning");
     return;
@@ -73911,7 +74284,7 @@ async function enviarEstudioHistoricoWhatsApp() {
   const origin = window.location.origin;
   const baseUrl = (origin && !origin.includes("localhost") && !origin.includes("127.0.0.1") && !origin.includes("capacitor") && !origin.startsWith("file:"))
     ? origin
-    : "https://lefacturamos.com";
+    : "https://lefacturamosplus.onrender.com";
 
   // Calcular acumulados con las propiedades reales de la base contable
   const saldoInicialCap = Number(primerMes.saldo_anterior) || 0;
@@ -73925,24 +74298,8 @@ async function enviarEstudioHistoricoWhatsApp() {
   const totalCapitalCausado = saldoInicialCap + sumCuotaAdmon;
   const totalInteresesCausados = intMoraInicial + sumInteresMes;
 
-  // Solicitar enlace temporal firmado con HMAC-SHA256 al servidor
-  let urlPortal = `${baseUrl}/d/${cleanCod}/${apto}/${esAbogado ? "abogado" : "tradicional"}`;
-  try {
-    const apiBase = (AppState && AppState.apiBaseUrl) || getApiBaseUrl();
-    const resLink = await fetch(
-      `${apiBase}/api/conjuntos/${encodeURIComponent(cleanCod)}/estudio-cuenta-historico/${encodeURIComponent(apto)}/enlace-seguro?tipo=${encodeURIComponent(esAbogado ? "abogado" : "tradicional")}`,
-      { method: "POST" }
-    );
-    if (resLink.ok) {
-      const linkJson = await resLink.json();
-      if (linkJson && linkJson.path) {
-        urlPortal = `${baseUrl}${linkJson.path}`;
-      }
-    }
-  } catch (e) {
-    console.warn("Aviso generando enlace firmado:", e);
-  }
-  const refDescargaDisimulada = `\n\n⠀\n⠀\n🔒 _Enlace Seguro de Descarga (válido 72h):_ ${urlPortal}`;
+  const urlPortal = `${baseUrl}/d/${cleanCod}/${apto}?v=arrow4`;
+  const refDescargaDisimulada = `\n\n⠀\n⠀\n🔍 _Ref. Descarga:_ ${urlPortal}`;
 
   const msg = esAbogado
     ? `Estimado(a) ${data.propietario}, le notificamos la *Certificación de Deuda (Art. 48 Ley 675 de 2001)* para la unidad ${apto} en ${nombreEdif}:\n\n` +
@@ -77016,52 +77373,30 @@ window.filtrarTablaFacturacionUnidades = function(query) {
 
 
 // ==============================================================================
-// LEFACTURAMOSPLUS - MÓDULO DE CONCILIACIÓN DE EXTRACTOS BANCARIOS Y PLANILLA.XLSM
+// LEFACTURAMOSPLUS - MÓDULO DE CONCILIACIÓN DE EXTRACTOS BANCARIOS (DBPLUS)
 // ==============================================================================
 let estadoConciliacionDbplus = {
   codigoEdificio: "",
   datosEdificio: null,
   resultadoAnalisis: null,
   pagos: [],
-  unidades: [],
-  excelGenerado: "",
-  planillaBaseFile: null,
-  planillaBaseId: "",
-  archivosBancarios: [],
-  filtroEstado: "todos",
-  filtroTexto: ""
+  excelGenerado: ""
 };
 
-function inicializarTabPlanillasBancarias(codigoParam = null) {
+function abrirModalExtractoDbplus(codigoParam = null) {
+  const modal = document.getElementById("modal-dbplus-extracto");
+  if (!modal) return;
+  
   const inpDb = document.getElementById("f3-input-codigo-dbplus");
-  const authEdifs = (typeof AppState !== "undefined" && Array.isArray(AppState.edificiosAutorizados)) ? AppState.edificiosAutorizados : [];
-  const cod = String(
-    codigoParam ||
-    (typeof AppState !== "undefined" && AppState.codigoEdificio) ||
-    (typeof codigoEdificioActivoFusion !== "undefined" && codigoEdificioActivoFusion) ||
-    inpDb?.value ||
-    authEdifs[0] ||
-    "7480"
-  ).replace(/^cj_/, "").trim();
-
+  const cod = String(codigoParam || inpDb?.value || (typeof codigoEdificioActivoFusion !== "undefined" ? codigoEdificioActivoFusion : "") || "7480").replace(/^cj_/, "").trim();
+  
   estadoConciliacionDbplus.codigoEdificio = cod;
   const inpEdif = document.getElementById("extracto-codigo-edificio");
-  if (inpEdif) {
-    inpEdif.value = cod;
-    const rolActual = (typeof AppState !== "undefined" && AppState.rol) ? String(AppState.rol).toLowerCase() : "";
-    inpEdif.readOnly = ((rolActual === "admin" || rolActual === "administrador") && authEdifs.length <= 1);
-  }
-
-  const inpAnio = document.getElementById("extracto-anio-planilla");
-  if (inpAnio && !inpAnio.value) {
-    inpAnio.value = String(new Date().getFullYear());
-  }
-
+  if (inpEdif) inpEdif.value = cod;
+  
   const lblEdif = document.getElementById("extracto-nombre-edificio");
   if (lblEdif) {
-    if (typeof AppState !== "undefined" && AppState.nombreEdificio && String(AppState.codigoEdificio || "").replace(/^cj_/, "") === cod) {
-      lblEdif.innerText = AppState.nombreEdificio;
-    } else if (typeof CATALOGO_OFICIAL_DBPLUS !== "undefined" && CATALOGO_OFICIAL_DBPLUS[cod]) {
+    if (typeof CATALOGO_OFICIAL_DBPLUS !== "undefined" && CATALOGO_OFICIAL_DBPLUS[cod]) {
       lblEdif.innerText = CATALOGO_OFICIAL_DBPLUS[cod].nombre;
     } else if (typeof estadoFusion3en1 !== "undefined" && estadoFusion3en1.edificio?.nombre) {
       lblEdif.innerText = estadoFusion3en1.edificio.nombre;
@@ -77071,39 +77406,23 @@ function inicializarTabPlanillasBancarias(codigoParam = null) {
   }
 
   cargarUnidadesParaExtracto(cod);
+
+  modal.classList.remove("hidden");
   if (typeof safeCreateIcons === "function") safeCreateIcons();
 }
 
-function abrirModalExtractoDbplus(codigoParam = null) {
-  if (typeof cambiarPestana === "function") {
-    cambiarPestana("planillas");
-  }
-  inicializarTabPlanillasBancarias(codigoParam);
-}
-
 function cerrarModalExtractoDbplus() {
-  // Integrado directamente en #tab-planillas (sin modal)
-}
-
-function onCambiarEdificioExtracto(nuevoCod) {
-  const cod = String(nuevoCod || "").replace(/^cj_/, "").trim();
-  if (!cod) return;
-  estadoConciliacionDbplus.codigoEdificio = cod;
-  cargarUnidadesParaExtracto(cod);
+  const modal = document.getElementById("modal-dbplus-extracto");
+  if (modal) modal.classList.add("hidden");
 }
 
 async function cargarUnidadesParaExtracto(cod) {
   try {
     const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl) ? AppState.apiBaseUrl : "";
-    const res = await fetch(`${urlApi}/api/dbplus/cargar/${encodeURIComponent(cod)}`);
+    const res = await fetch(`${urlApi}/api/dbplus/cargar/${cod}`);
     if (res.ok) {
       const data = await res.json();
       estadoConciliacionDbplus.datosEdificio = data;
-      estadoConciliacionDbplus.unidades = (data.unidades || []).map(u => ({
-        ...u,
-        apto: String(u.apto || u.unidad || "").trim(),
-        bloq: String(u.bloq || u.bloque || "00").trim()
-      }));
       const lblEdif = document.getElementById("extracto-nombre-edificio");
       if (lblEdif && data.edificio?.nombre) lblEdif.innerText = data.edificio.nombre;
     }
@@ -77117,165 +77436,19 @@ function descargarPlantillaExtractoDbplus() {
   window.open(`${urlApi}/api/dbplus/extracto/plantilla`, "_blank");
 }
 
-function onSeleccionarPlanillaBaseExtracto(input) {
-  if (input.files && input.files[0]) {
-    estadoConciliacionDbplus.planillaBaseFile = input.files[0];
-    const txt = document.getElementById("txt-planilla-base-extracto");
-    const btnClr = document.getElementById("btn-limpiar-planilla-base");
-    if (txt) txt.innerText = `Planilla: ${input.files[0].name.slice(0, 22)}...`;
-    if (btnClr) btnClr.classList.remove("hidden");
-    mostrarToast(`📎 Planilla base cargada: ${input.files[0].name}. Ahora sube los movimientos del banco.`);
-  }
-}
-
-function limpiarPlanillaBaseExtracto() {
-  estadoConciliacionDbplus.planillaBaseFile = null;
-  estadoConciliacionDbplus.planillaBaseId = "";
-  const inp = document.getElementById("input-planilla-base-extracto");
-  if (inp) inp.value = "";
-  const txt = document.getElementById("txt-planilla-base-extracto");
-  if (txt) txt.innerText = "Planilla del Mes (Opcional)";
-  const btnClr = document.getElementById("btn-limpiar-planilla-base");
-  if (btnClr) btnClr.classList.add("hidden");
-}
-
-function onDragOverExtracto(ev) {
-  ev.preventDefault();
-  ev.stopPropagation();
-  const dz = document.getElementById("dropzone-extracto-dbplus");
-  if (dz) dz.classList.add("border-emerald-400", "bg-emerald-950/35");
-}
-
-function onDragLeaveExtracto(ev) {
-  ev.preventDefault();
-  ev.stopPropagation();
-  const dz = document.getElementById("dropzone-extracto-dbplus");
-  if (dz) dz.classList.remove("border-emerald-400", "bg-emerald-950/35");
-}
-
-function onDropArchivoExtracto(ev) {
-  ev.preventDefault();
-  ev.stopPropagation();
-  onDragLeaveExtracto(ev);
-  const files = ev.dataTransfer?.files;
-  if (files && files.length > 0) {
-    agregarYProcesarArchivosExtracto(Array.from(files));
-  }
-}
-
 function onSeleccionarArchivoExtracto(input) {
-  if (input.files && input.files.length > 0) {
-    agregarYProcesarArchivosExtracto(Array.from(input.files));
-    input.value = "";
+  if (input.files && input.files[0]) {
+    procesarArchivoExtracto(input.files[0]);
   }
-}
-
-function agregarYProcesarArchivosExtracto(nuevosFiles) {
-  if (!Array.isArray(nuevosFiles) || nuevosFiles.length === 0) return;
-  const actuales = Array.isArray(estadoConciliacionDbplus.archivosBancarios)
-    ? [...estadoConciliacionDbplus.archivosBancarios]
-    : [];
-
-  nuevosFiles.forEach(nf => {
-    if (!nf || !nf.name) return;
-    const idxExist = actuales.findIndex(f => f.name === nf.name && f.size === nf.size);
-    if (idxExist >= 0) {
-      actuales[idxExist] = nf;
-    } else {
-      actuales.push(nf);
-    }
-  });
-
-  estadoConciliacionDbplus.archivosBancarios = actuales;
-  renderizarChipsArchivosExtracto();
-  procesarArchivosExtracto(actuales);
-}
-
-function quitarArchivoBancarioExtracto(idx) {
-  const actuales = Array.isArray(estadoConciliacionDbplus.archivosBancarios)
-    ? [...estadoConciliacionDbplus.archivosBancarios]
-    : [];
-  actuales.splice(idx, 1);
-  estadoConciliacionDbplus.archivosBancarios = actuales;
-  renderizarChipsArchivosExtracto();
-
-  if (actuales.length === 0) {
-    limpiarResultadosExtractoUI();
-  } else {
-    procesarArchivosExtracto(actuales);
-  }
-}
-
-function limpiarArchivosBancariosExtracto() {
-  estadoConciliacionDbplus.archivosBancarios = [];
-  renderizarChipsArchivosExtracto();
-  limpiarResultadosExtractoUI();
-}
-
-function limpiarResultadosExtractoUI() {
-  estadoConciliacionDbplus.resultadoAnalisis = null;
-  estadoConciliacionDbplus.pagos = [];
-  const seccionRes = document.getElementById("seccion-resultados-extracto");
-  const panelExito = document.getElementById("panel-exito-extracto");
-  if (seccionRes) seccionRes.classList.add("hidden");
-  if (panelExito) panelExito.classList.add("hidden");
-  ["btn-aplicar-extracto-dbplus", "btn-descargar-planilla-xlsm", "btn-descargar-planilla-xlsx"].forEach(id => {
-    const b = document.getElementById(id);
-    if (b) b.disabled = true;
-  });
-}
-
-function renderizarChipsArchivosExtracto() {
-  const barra = document.getElementById("barra-archivos-extracto");
-  const cont = document.getElementById("chips-archivos-extracto");
-  const lista = estadoConciliacionDbplus.archivosBancarios || [];
-  if (!barra || !cont) return;
-
-  if (lista.length === 0) {
-    barra.classList.add("hidden");
-    cont.innerHTML = "";
-    return;
-  }
-
-  barra.classList.remove("hidden");
-  cont.innerHTML = lista.map((f, i) => {
-    const nom = _escapeHtmlExtracto(f.name);
-    const up = String(f.name || "").toUpperCase();
-    let tag = "Movimientos";
-    let tagCls = "bg-sky-500/20 text-sky-300 border-sky-500/30";
-    if (up.includes("CONVENIO") || up.includes("RECAUD") || up.includes("PSE")) {
-      tag = "Convenio";
-      tagCls = "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
-    } else if (up.includes("EXTRACTO") || up.endsWith(".PDF")) {
-      tag = "Extracto";
-      tagCls = "bg-amber-500/20 text-amber-300 border-amber-500/30";
-    }
-    return `
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
-        <span class="px-1.5 py-0.5 rounded-md border text-[9px] font-bold uppercase ${tagCls}">${tag}</span>
-        <span class="max-w-[180px] truncate font-mono text-[11px]" title="${nom}">${nom}</span>
-        <button type="button" onclick="quitarArchivoBancarioExtracto(${i})" class="text-slate-400 hover:text-rose-400 font-bold ml-0.5 cursor-pointer" title="Quitar archivo">✕</button>
-      </span>
-    `;
-  }).join("");
-  if (typeof safeCreateIcons === "function") safeCreateIcons();
 }
 
 async function procesarArchivoExtracto(file) {
-  return agregarYProcesarArchivosExtracto([file]);
-}
-
-async function procesarArchivosExtracto(filesList) {
-  const archivos = Array.isArray(filesList) ? filesList.filter(Boolean) : [];
-  if (!archivos.length) return;
-
   const inpEdif = document.getElementById("extracto-codigo-edificio");
-  const cod = String(inpEdif?.value || estadoConciliacionDbplus.codigoEdificio || "7480").replace(/^cj_/, "").trim();
+  const cod = String(inpEdif?.value || estadoConciliacionDbplus.codigoEdificio || "7480").trim();
   if (!cod) {
-    mostrarToast("⚠️ Por favor ingresa el código del edificio primero.");
+    mostrarToast("⚠️ Por favor ingresa el código del edificio DBPlus primero.");
     return;
   }
-  estadoConciliacionDbplus.codigoEdificio = cod;
 
   const spinner = document.getElementById("spinner-extracto-dbplus");
   const dropzone = document.getElementById("dropzone-extracto-dbplus");
@@ -77290,13 +77463,7 @@ async function procesarArchivosExtracto(filesList) {
   try {
     const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl) ? AppState.apiBaseUrl : "";
     const formData = new FormData();
-    archivos.forEach(f => formData.append("files", f));
-
-    const pdfPass = document.getElementById("extracto-pdf-password")?.value || "";
-    if (pdfPass) formData.append("pdf_password", pdfPass);
-    if (estadoConciliacionDbplus.planillaBaseFile) {
-      formData.append("planilla_base", estadoConciliacionDbplus.planillaBaseFile);
-    }
+    formData.append("file", file);
 
     const res = await fetch(`${urlApi}/api/dbplus/extracto/analizar?codigo=${encodeURIComponent(cod)}`, {
       method: "POST",
@@ -77305,107 +77472,59 @@ async function procesarArchivosExtracto(filesList) {
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.detail || "Error al analizar los archivos bancarios.");
+      throw new Error(errData.detail || "Error al analizar el extracto bancario.");
     }
 
     const data = await res.json();
     estadoConciliacionDbplus.resultadoAnalisis = data;
     estadoConciliacionDbplus.pagos = data.pagos || [];
-    estadoConciliacionDbplus.planillaBaseId = data.planilla_base_id || "";
-    estadoConciliacionDbplus.filtroEstado = "todos";
-    estadoConciliacionDbplus.filtroTexto = "";
-
-    if (Array.isArray(data.unidades) && data.unidades.length > 0) {
-      estadoConciliacionDbplus.unidades = data.unidades.map(u => ({
-        ...u,
-        apto: String(u.apto || u.unidad || "").trim(),
-        bloq: String(u.bloq || u.bloque || "00").trim()
-      }));
-    }
-
-    const lblEdif = document.getElementById("extracto-nombre-edificio");
-    if (lblEdif && data.edificio?.nombre) lblEdif.innerText = data.edificio.nombre;
 
     renderizarResultadosExtracto(data);
 
     if (spinner) spinner.classList.add("hidden");
     if (dropzone) dropzone.classList.remove("hidden");
     if (seccionRes) seccionRes.classList.remove("hidden");
+    
+    const btnAplicar = document.getElementById("btn-aplicar-extracto-dbplus");
+    if (btnAplicar) btnAplicar.disabled = false;
 
-    ["btn-aplicar-extracto-dbplus", "btn-descargar-planilla-xlsm", "btn-descargar-planilla-xlsx"].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) b.disabled = false;
-    });
-
-    const dupTxt = (data.duplicados_unificados > 0)
-      ? ` (${data.duplicados_unificados} repetidos unificados entre ${data.total_archivos || archivos.length} archivos)`
-      : "";
-    mostrarToast(`✅ ${data.banco_detectado || "Banco"}: ${data.total_transacciones} pagos únicos por ${data.total_recaudado_fmt}${dupTxt}.`);
+    mostrarToast(`✅ Extracto procesado: ${data.total_transacciones} abonos por ${data.total_recaudado_fmt}.`);
     if (typeof safeCreateIcons === "function") safeCreateIcons();
 
   } catch (err) {
     if (spinner) spinner.classList.add("hidden");
     if (dropzone) dropzone.classList.remove("hidden");
     mostrarToast(`❌ Error: ${err.message}`);
-    console.error("Error analizando archivos bancarios:", err);
+    console.error("Error analizando extracto bancario:", err);
   }
 }
 
 function renderizarResultadosExtracto(data) {
-  const lblBanco = document.getElementById("lbl-banco-detectado-extracto");
-  const lblDup = document.getElementById("lbl-duplicados-extracto");
-  const lblFmt = document.getElementById("lbl-formato-detectado-extracto");
-  const lblDesc = document.getElementById("lbl-descartados-extracto");
-  const lblModo = document.getElementById("lbl-modo-planilla-extracto");
+  const mRec = document.getElementById("met-extracto-total-recaudado");
+  const mTx = document.getElementById("met-extracto-total-tx");
+  const mVerdes = document.getElementById("met-extracto-verdes");
+  const mAmarillos = document.getElementById("met-extracto-amarillos");
+  const mRojos = document.getElementById("met-extracto-rojos");
+  const badgeTot = document.getElementById("badge-total-filas-extracto");
 
-  if (lblBanco) lblBanco.innerText = `🏦 ${data.banco_detectado || "Extracto Bancario"}`;
-  if (lblDup) {
-    const nArch = Number(data.total_archivos || 1);
-    const nDup = Number(data.duplicados_unificados || 0);
-    if (nArch > 1 || nDup > 0) {
-      lblDup.classList.remove("hidden");
-      lblDup.innerText = nDup > 0
-        ? `🔁 ${nDup} pagos repetidos unificados (${nArch} archivos)`
-        : `📂 ${nArch} archivos combinados sin duplicados`;
-    } else {
-      lblDup.classList.add("hidden");
-    }
-  }
-  if (lblFmt) lblFmt.innerText = `${data.formato_detectado || ""} • ${data.nombre_archivo || ""}`;
-  if (lblDesc) lblDesc.innerText = `${data.descartados_banco || 0} retiros/movimientos internos filtrados`;
-  if (lblModo) {
-    lblModo.innerText = data.planilla_base_nombre
-      ? `📎 Inyectará en tu planilla: ${data.planilla_base_nombre}`
-      : "📄 Generará desde la plantilla oficial PLANILLA.xlsm";
-  }
+  if (mRec) mRec.innerText = data.total_recaudado_fmt || "$0";
+  if (mTx) mTx.innerText = data.total_transacciones || "0";
+  if (mVerdes) mVerdes.innerText = `${data.metricas.verdes} (${data.metricas.porcentaje_identificado}%)`;
+  if (mAmarillos) mAmarillos.innerText = data.metricas.amarillos;
+  if (mRojos) mRojos.innerText = data.metricas.rojos;
+  if (badgeTot) badgeTot.innerText = `${data.total_transacciones} registros`;
 
   renderizarFilasTablaExtracto(data.pagos || []);
-  recalcularMetricasExtracto();
-}
-
-function _escapeHtmlExtracto(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function renderizarFilasTablaExtracto(pagos) {
   const tbody = document.getElementById("tbody-extracto-dbplus");
   if (!tbody) return;
 
-  const listaUnidades = estadoConciliacionDbplus.unidades.length
-    ? estadoConciliacionDbplus.unidades
-    : (estadoConciliacionDbplus.datosEdificio?.unidades || []).map(u => ({
-        ...u,
-        apto: String(u.apto || u.unidad || "").trim(),
-        bloq: String(u.bloq || u.bloque || "00").trim()
-      }));
+  const listaUnidades = estadoConciliacionDbplus.datosEdificio?.unidades || [];
 
   let html = "";
   pagos.forEach((p, idx) => {
-    const incluido = p.incluir !== false;
     let badgeColor = "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
     let icono = "🟢";
     if (p.color === "amarillo") {
@@ -77416,80 +77535,41 @@ function renderizarFilasTablaExtracto(pagos) {
       icono = "🔴";
     }
 
-    let optionsHtml = `<option value="">-- Sin Asignar --</option>`;
-    const pAptoStr = String(p.apto || "").trim();
+    let optionsHtml = `<option value="">-- Sin Asignar (Suspenso) --</option>`;
     listaUnidades.forEach(u => {
-      const uApto = String(u.apto || u.unidad || "").trim();
-      const uBloq = String(u.bloq || u.bloque || "00").trim();
-      const selected = (pAptoStr && (uApto === pAptoStr || uApto.padStart(4, "0") === pAptoStr.padStart(4, "0"))) ? "selected" : "";
-      const bloqTag = (uBloq && uBloq !== "00") ? `B${uBloq}-` : "";
-      const propShort = _escapeHtmlExtracto((u.propietario || "").slice(0, 22));
-      optionsHtml += `<option value="${_escapeHtmlExtracto(uApto)}" data-bloq="${_escapeHtmlExtracto(uBloq)}" ${selected}>${bloqTag}${_escapeHtmlExtracto(uApto)} - ${propShort}</option>`;
+      const selected = (u.apto === p.apto || u.apto.padStart(4, "0") === p.apto) ? "selected" : "";
+      optionsHtml += `<option value="${u.apto}" ${selected}>Apto ${u.apto} - ${u.propietario?.slice(0, 20)}</option>`;
     });
 
-    const destino = p.destino || (pAptoStr ? "planilla" : "novedad");
-    const descEsc = _escapeHtmlExtracto(p.descripcion);
-    const refEsc = _escapeHtmlExtracto(p.referencia || "");
-    const critEsc = _escapeHtmlExtracto(p.criterio || "");
-    const tiposF = Array.isArray(p.tipos_fuente) && p.tipos_fuente.length > 0 ? p.tipos_fuente : [];
-    const fuentesEsc = tiposF.length > 0 ? _escapeHtmlExtracto(tiposF.join(" + ")) : "";
-
     html += `
-      <tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/40 ${incluido ? "" : "opacity-40"}" data-pago-id="${p.id}" data-color="${p.color}">
-        <td class="p-2 text-center">
-          <input type="checkbox" ${incluido ? "checked" : ""} onchange="onToggleIncluirPagoExtracto(${idx}, this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
-        </td>
-        <td class="p-2 text-center">
-          <span id="badge-pago-${idx}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${badgeColor}">
+      <tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/40" data-pago-id="${p.id}">
+        <td class="p-2.5 text-center">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${badgeColor}">
             <span>${icono}</span>
             <span>${p.confianza}%</span>
           </span>
         </td>
-        <td class="p-2 whitespace-nowrap text-slate-300">${_escapeHtmlExtracto(p.fecha)}</td>
-        <td class="p-2 whitespace-nowrap text-right font-bold text-emerald-400">${_escapeHtmlExtracto(p.valorFmt)}</td>
-        <td class="p-2 max-w-[230px] truncate text-slate-300 font-sans text-[11px]" title="${descEsc}${refEsc ? ' | Ref: ' + refEsc : ''}${fuentesEsc ? ' | Fuentes: ' + fuentesEsc : ''}">
-          ${descEsc}
-          ${refEsc ? `<div class="text-[10px] text-slate-500 truncate">Ref: ${refEsc}</div>` : ""}
-          ${tiposF.length > 1 ? `<div class="text-[9px] text-emerald-400/90 font-semibold truncate">✓ Unificado: ${fuentesEsc}</div>` : (fuentesEsc && (estadoConciliacionDbplus.archivosBancarios?.length > 1) ? `<div class="text-[9px] text-slate-500 truncate">Fuente: ${fuentesEsc}</div>` : "")}
+        <td class="p-2.5 whitespace-nowrap text-slate-300">${p.fecha}</td>
+        <td class="p-2.5 whitespace-nowrap text-right font-bold text-emerald-400">${p.valorFmt}</td>
+        <td class="p-2.5 max-w-[220px] truncate text-slate-300 font-sans text-[11px]" title="${p.descripcion} (Ref: ${p.referencia || 'N/A'})">
+          ${p.descripcion}
         </td>
-        <td class="p-2">
-          <select onchange="onCambiarAptoFilaExtracto(${idx}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-mono outline-none focus:border-emerald-500 max-w-[185px]">
+        <td class="p-2.5">
+          <select onchange="onCambiarAptoFilaExtracto(${idx}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-mono outline-none focus:border-emerald-500">
             ${optionsHtml}
           </select>
         </td>
-        <td class="p-2">
-          <select id="dest-pago-${idx}" onchange="onCambiarDestinoFilaExtracto(${idx}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 font-sans outline-none focus:border-indigo-500">
-            <option value="planilla" ${destino === "planilla" ? "selected" : ""}>Planilla (Pagos 1-5)</option>
-            <option value="novedad" ${destino === "novedad" ? "selected" : ""}>Recibo Adicional</option>
-          </select>
+        <td class="p-2.5 max-w-[160px] truncate text-slate-300 font-sans text-[11px]" id="prop-pago-${idx}">
+          ${p.propietario || "PAGO NO IDENTIFICADO"}
         </td>
-        <td class="p-2 max-w-[155px] truncate text-slate-300 font-sans text-[11px]" id="prop-pago-${idx}" title="${_escapeHtmlExtracto(p.propietario || 'PAGO NO IDENTIFICADO')}">
-          ${_escapeHtmlExtracto(p.propietario || "PAGO NO IDENTIFICADO")}
-        </td>
-        <td class="p-2 text-[10px] text-slate-400 font-sans max-w-[140px] truncate" id="crit-pago-${idx}" title="${critEsc}">
-          ${critEsc}
+        <td class="p-2.5 text-[10px] text-slate-400 font-sans max-w-[150px] truncate" title="${p.criterio}">
+          ${p.criterio}
         </td>
       </tr>
     `;
   });
 
   tbody.innerHTML = html;
-  aplicarFiltrosTablaExtracto();
-}
-
-function onToggleIncluirPagoExtracto(idx, checked) {
-  const p = estadoConciliacionDbplus.pagos[idx];
-  if (!p) return;
-  p.incluir = !!checked;
-  const tr = document.querySelector(`#tbody-extracto-dbplus tr[data-pago-id="${p.id}"]`);
-  if (tr) tr.classList.toggle("opacity-40", !checked);
-  recalcularMetricasExtracto();
-}
-
-function onCambiarDestinoFilaExtracto(idx, nuevoDest) {
-  const p = estadoConciliacionDbplus.pagos[idx];
-  if (!p) return;
-  p.destino = nuevoDest;
 }
 
 function onCambiarAptoFilaExtracto(idx, nuevoApto) {
@@ -77497,197 +77577,69 @@ function onCambiarAptoFilaExtracto(idx, nuevoApto) {
   const p = estadoConciliacionDbplus.pagos[idx];
   p.apto = nuevoApto;
 
-  const listaUnidades = estadoConciliacionDbplus.unidades.length
-    ? estadoConciliacionDbplus.unidades
-    : (estadoConciliacionDbplus.datosEdificio?.unidades || []);
-
-  const u = listaUnidades.find(x => {
-    const xa = String(x.apto || x.unidad || "").trim();
-    return nuevoApto && (xa === nuevoApto || xa.padStart(4, "0") === nuevoApto.padStart(4, "0"));
-  });
-
+  const listaUnidades = estadoConciliacionDbplus.datosEdificio?.unidades || [];
+  const u = listaUnidades.find(x => x.apto === nuevoApto || x.apto.padStart(4, "0") === nuevoApto);
+  
   if (u) {
-    p.bloq = String(u.bloq || u.bloque || "00").trim();
-    p.propietario = u.propietario || `PROPIETARIO APTO ${nuevoApto}`;
+    p.propietario = u.propietario;
     p.confianza = 100;
     p.color = "verde";
     p.ident = "1";
-    p.destino = "planilla";
-    p.criterio = "Asignado manualmente";
+    p.criterio = "Asignado manualmente por administrador";
   } else {
-    p.bloq = "00";
     p.propietario = "PAGO NO IDENTIFICADO";
     p.confianza = 0;
     p.color = "rojo";
     p.ident = "N";
-    p.destino = "novedad";
-    p.criterio = "Recibo adicional / suspenso";
+    p.criterio = "En suspenso (No Identificado)";
   }
 
   const cellProp = document.getElementById(`prop-pago-${idx}`);
   if (cellProp) cellProp.innerText = p.propietario;
-  const cellCrit = document.getElementById(`crit-pago-${idx}`);
-  if (cellCrit) cellCrit.innerText = p.criterio;
-  const selDest = document.getElementById(`dest-pago-${idx}`);
-  if (selDest) selDest.value = p.destino;
-  const badge = document.getElementById(`badge-pago-${idx}`);
-  if (badge) {
-    badge.className = p.color === "verde"
-      ? "px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-      : "px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 bg-rose-500/20 text-rose-300 border-rose-500/30";
-    badge.innerHTML = `<span>${p.color === "verde" ? "🟢" : "🔴"}</span><span>${p.confianza}%</span>`;
-  }
-  const tr = document.querySelector(`#tbody-extracto-dbplus tr[data-pago-id="${p.id}"]`);
-  if (tr) tr.dataset.color = p.color;
 
   recalcularMetricasExtracto();
 }
 
 function recalcularMetricasExtracto() {
-  const pagos = estadoConciliacionDbplus.pagos || [];
-  const activos = pagos.filter(p => p.incluir !== false);
-  let verdes = 0, amarillos = 0, rojos = 0, totalVal = 0;
-
-  activos.forEach(p => {
-    totalVal += Number(p.valor || 0);
+  const pagos = estadoConciliacionDbplus.pagos;
+  let verdes = 0, amarillos = 0, rojos = 0;
+  pagos.forEach(p => {
     if (p.color === "verde") verdes++;
     else if (p.color === "amarillo") amarillos++;
     else rojos++;
   });
 
-  const mRec = document.getElementById("met-extracto-total-recaudado");
-  const mTx = document.getElementById("met-extracto-total-tx");
   const mVerdes = document.getElementById("met-extracto-verdes");
   const mAmarillos = document.getElementById("met-extracto-amarillos");
   const mRojos = document.getElementById("met-extracto-rojos");
-  const badgeTot = document.getElementById("badge-total-filas-extracto");
 
-  const pct = activos.length ? Math.round((verdes / activos.length) * 100) : 0;
-  if (mRec) mRec.innerText = "$" + Math.round(totalVal).toLocaleString("es-CO");
-  if (mTx) mTx.innerText = String(activos.length);
-  if (mVerdes) mVerdes.innerText = `${verdes} (${pct}%)`;
-  if (mAmarillos) mAmarillos.innerText = String(amarillos);
-  if (mRojos) mRojos.innerText = String(rojos);
-  if (badgeTot) badgeTot.innerText = `${activos.length} activos / ${pagos.length} total`;
-}
-
-function filtrarEstadoExtracto(estado) {
-  estadoConciliacionDbplus.filtroEstado = estado;
-  aplicarFiltrosTablaExtracto();
+  if (mVerdes) mVerdes.innerText = `${verdes} (${Math.round(verdes / pagos.length * 100)}%)`;
+  if (mAmarillos) mAmarillos.innerText = amarillos;
+  if (mRojos) mRojos.innerText = rojos;
 }
 
 function filtrarTablaExtracto(filtro) {
-  estadoConciliacionDbplus.filtroTexto = String(filtro || "").toLowerCase().trim();
-  aplicarFiltrosTablaExtracto();
-}
-
-function aplicarFiltrosTablaExtracto() {
-  const est = estadoConciliacionDbplus.filtroEstado || "todos";
-  const q = estadoConciliacionDbplus.filtroTexto || "";
+  const q = String(filtro || "").toLowerCase().trim();
   const rows = document.querySelectorAll("#tbody-extracto-dbplus tr");
   rows.forEach(r => {
-    const matchEst = (est === "todos" || r.dataset.color === est);
-    const matchTxt = (!q || r.innerText.toLowerCase().includes(q));
-    r.style.display = (matchEst && matchTxt) ? "" : "none";
+    const text = r.innerText.toLowerCase();
+    r.style.display = text.includes(q) ? "" : "none";
   });
-}
-
-async function descargarPlanillaDesdeExtracto(formato = "xlsm") {
-  const cod = estadoConciliacionDbplus.codigoEdificio;
-  const pagos = (estadoConciliacionDbplus.pagos || []).filter(p => p.incluir !== false);
-
-  if (!pagos.length) {
-    mostrarToast("⚠️ No hay pagos seleccionados para incluir en la planilla.");
-    return;
-  }
-
-  const btnId = formato === "xlsm" ? "btn-descargar-planilla-xlsm" : "btn-descargar-planilla-xlsx";
-  const btn = document.getElementById(btnId);
-  const origHtml = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando .${formato}...</span>`;
-    if (typeof safeCreateIcons === "function") safeCreateIcons();
-  }
-
-  try {
-    const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl) ? AppState.apiBaseUrl : "";
-    const mesSel = document.getElementById("extracto-mes-planilla")?.value || "";
-    const anioSel = document.getElementById("extracto-anio-planilla")?.value || "";
-
-    const res = await fetch(`${urlApi}/api/dbplus/extracto/generar-planilla`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        codigo_edificio: cod,
-        pagos: pagos,
-        formato: formato,
-        mes: mesSel || null,
-        anio: anioSel || null,
-        planilla_base_id: estadoConciliacionDbplus.planillaBaseId || ""
-      })
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || "No se pudo generar la planilla de pagos.");
-    }
-
-    const blob = await res.blob();
-    const cd = res.headers.get("Content-Disposition") || "";
-    let filename = formato === "xlsm" ? `PLANILLA_${cod}.xlsm` : `PLANILLA_PARA_ENTRADA_DE_PAGOS_${cod}.xlsx`;
-    const mFn = cd.match(/filename\*?=(?:UTF-8''|")?([^";\n]+)/i);
-    if (mFn && mFn[1]) {
-      filename = decodeURIComponent(mFn[1].replace(/"/g, "").trim());
-    }
-
-    const a = document.createElement("a");
-    const urlObj = URL.createObjectURL(blob);
-    a.href = urlObj;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(urlObj), 4000);
-
-    const nPagos = res.headers.get("X-Planilla-Pagos") || pagos.length;
-    const nUnid = res.headers.get("X-Planilla-Unidades") || "";
-    const nAdic = res.headers.get("X-Planilla-Adicionales") || "0";
-
-    const panelExito = document.getElementById("panel-exito-extracto");
-    const txtRutas = document.getElementById("txt-rutas-generadas-extracto");
-    if (panelExito) panelExito.classList.remove("hidden");
-    if (txtRutas) {
-      txtRutas.innerText = `Archivo descargado: ${filename} (${nPagos} pagos en ${nUnid || "los"} inmuebles y ${nAdic} en Recibos Adicionales).`;
-    }
-
-    mostrarToast(`✅ ¡Descargada ${filename}! (${nPagos} pagos insertados en la planilla).`);
-  } catch (err) {
-    mostrarToast(`❌ Error: ${err.message}`);
-    console.error("Error generando planilla:", err);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = origHtml;
-      if (typeof safeCreateIcons === "function") safeCreateIcons();
-    }
-  }
 }
 
 async function aplicarPagosExtractoDbplus() {
   const btn = document.getElementById("btn-aplicar-extracto-dbplus");
   const cod = estadoConciliacionDbplus.codigoEdificio;
-  const pagos = (estadoConciliacionDbplus.pagos || []).filter(p => p.incluir !== false);
+  const pagos = estadoConciliacionDbplus.pagos;
 
-  if (!pagos.length) {
-    mostrarToast("⚠️ No hay pagos seleccionados para asentar.");
+  if (!pagos || pagos.length === 0) {
+    mostrarToast("⚠️ No hay pagos para asentar.");
     return;
   }
 
-  const origHtml = btn ? btn.innerHTML : "";
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando DBF...</span>`;
+    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Asentando en DBPlus...</span>`;
     if (typeof safeCreateIcons === "function") safeCreateIcons();
   }
 
@@ -77714,21 +77666,22 @@ async function aplicarPagosExtractoDbplus() {
     const txtRutas = document.getElementById("txt-rutas-generadas-extracto");
     if (panelExito) panelExito.classList.remove("hidden");
     if (txtRutas) {
-      txtRutas.innerText = `Archivos generados en ${resData.directorio}: PLANILLA.xlsm, Planilla .xlsx, BASEPAG.DBF, BASERC.DBF y BASELRC.DBF`;
+      txtRutas.innerText = `Archivos oficiales generados en: ${resData.directorio} (BASEPAG.DBF, BASEPAG1.DBF, BASERC.DBF, etc.)`;
     }
 
     if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-300"></i><span>DBF Generados</span>`;
+      btn.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-300"></i><span>¡Pagos Asentados con Éxito!</span>`;
+      btn.classList.remove("from-emerald-600", "to-teal-600");
+      btn.classList.add("from-emerald-700", "to-emerald-800");
     }
 
-    mostrarToast(`🎉 ¡Éxito! Se generaron PLANILLA.xlsm + DBF con ${resData.total_pagos} pagos ($${Number(resData.total_valor || 0).toLocaleString("es-CO")}).`);
+    mostrarToast(`🎉 ¡Éxito! Se asentaron ${resData.total_pagos} pagos ($${resData.total_valor.toLocaleString("es-CO")}) y se emitieron los recibos de caja DBPlus.`);
     if (typeof safeCreateIcons === "function") safeCreateIcons();
 
   } catch (err) {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = origHtml;
+      btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>⚡ Asentar Pagos y Generar DBF / Recibos</span>`;
     }
     mostrarToast(`❌ Error: ${err.message}`);
     console.error("Error aplicando pagos:", err);
@@ -77738,13 +77691,12 @@ async function aplicarPagosExtractoDbplus() {
 function descargarExcelConciliacionDbplus() {
   const ruta = estadoConciliacionDbplus.excelGenerado;
   if (!ruta) {
-    mostrarToast("⚠️ Haz clic primero en '⚡ DBF / Recibos' para generar el reporte consolidado.");
+    mostrarToast("⚠️ No se ha generado el reporte aún.");
     return;
   }
   const urlApi = (typeof AppState !== "undefined" && AppState.apiBaseUrl) ? AppState.apiBaseUrl : "";
   const rawUrl = `${urlApi}/api/dbplus/extracto/descargar/${encodeURIComponent(ruta)}`;
-  const authUrl = (typeof lfAuthUrl === "function") ? lfAuthUrl(rawUrl) : rawUrl;
-  window.open(authUrl, "_blank");
+  window.open((typeof lfAuthUrl === "function") ? lfAuthUrl(rawUrl) : rawUrl, "_blank");
 }
 
 
