@@ -2561,14 +2561,12 @@ def generar_planilla_pagos_excel(
                 lista_p = pagos_por_apto_solo[k_apto]
                 usados_keys.add(k_apto)
 
-            # Limpiar siempre los 5 slots de pagos previos de la fila antes de inyectar
-            # para evitar duplicar abonos prellenados o de cargas anteriores
+            # Limpiar siempre los 5 slots de pagos previos de la fila antes de inyectar:
+            # los que no tienen pago quedan con Fecha Pago = 0 (nunca fecha por defecto)
             slots = [(6, 7), (8, 9), (10, 11), (12, 13), (14, 15)]
-            dia_base_hoja = ws["E3"].value
-            dia_reset = str(int(dia_base_hoja)) if str(dia_base_hoja or "").strip().isdigit() else str(dia_default)
             for idx_s, (col_v, col_f) in enumerate(slots):
                 ws.cell(r, col_v, value=(0 if idx_s == 0 else None))
-                ws.cell(r, col_f, value=dia_reset)
+                ws.cell(r, col_f, value=0)
 
             if not lista_p:
                 continue
@@ -2579,7 +2577,8 @@ def generar_planilla_pagos_excel(
             extras_desborde = []
             for p_item in lista_p:
                 val_p = round(float(p_item.get("valor") or 0), 2)
-                dia_p = str(int(p_item["dia"])) if str(p_item.get("dia", "")).isdigit() else dia_default
+                dia_raw = str(p_item.get("dia", "")).strip()
+                dia_p = int(dia_raw) if dia_raw.isdigit() else (int(dia_default) if str(dia_default).isdigit() else 0)
                 if slot_idx < 4 or (slot_idx == 4 and len(lista_p) <= 5):
                     col_v, col_f = slots[slot_idx]
                     ws.cell(r, col_v, value=val_p)
@@ -2743,9 +2742,9 @@ def generar_planilla_pagos_excel(
         c_vfac = ws.cell(cur_row, 5, value=val_fac_u)
         c_vfac.number_format = num_fmt_money
 
-        # Fechas por defecto (tal como en las planillas oficiales)
+        # Fechas sin pago siempre en 0 (solo llevan día los abonos reales registrados)
         for col_f_def in (7, 9, 11, 13, 15):
-            cf = ws.cell(cur_row, col_f_def, value=str(dia_default))
+            cf = ws.cell(cur_row, col_f_def, value=0)
             cf.alignment = Alignment(horizontal="center")
 
         if lista_p:
@@ -2755,7 +2754,8 @@ def generar_planilla_pagos_excel(
                 for i_p, p_item in enumerate(lista_p):
                     col_v, col_f = slots[i_p]
                     val_p = round(float(p_item.get("valor") or 0), 2)
-                    dia_p = str(int(p_item["dia"])) if str(p_item.get("dia", "")).isdigit() else str(dia_default)
+                    dia_raw = str(p_item.get("dia", "")).strip()
+                    dia_p = int(dia_raw) if dia_raw.isdigit() else (int(dia_default) if str(dia_default).isdigit() else 0)
                     cv = ws.cell(cur_row, col_v, value=val_p)
                     cv.number_format = num_fmt_money
                     cv.fill = fill_pago_col
@@ -2767,7 +2767,8 @@ def generar_planilla_pagos_excel(
                     col_v, col_f = slots[i_p]
                     p_item = lista_p[i_p]
                     val_p = round(float(p_item.get("valor") or 0), 2)
-                    dia_p = str(int(p_item["dia"])) if str(p_item.get("dia", "")).isdigit() else str(dia_default)
+                    dia_raw = str(p_item.get("dia", "")).strip()
+                    dia_p = int(dia_raw) if dia_raw.isdigit() else (int(dia_default) if str(dia_default).isdigit() else 0)
                     cv = ws.cell(cur_row, col_v, value=val_p)
                     cv.number_format = num_fmt_money
                     cv.fill = fill_pago_col
@@ -2776,7 +2777,8 @@ def generar_planilla_pagos_excel(
 
                 resto_p = lista_p[4:]
                 suma_r = round(sum(float(x.get("valor") or 0) for x in resto_p), 2)
-                ult_d = str(int(resto_p[-1]["dia"])) if str(resto_p[-1].get("dia", "")).isdigit() else str(dia_default)
+                ult_raw = str(resto_p[-1].get("dia", "")).strip()
+                ult_d = int(ult_raw) if ult_raw.isdigit() else (int(dia_default) if str(dia_default).isdigit() else 0)
                 cv5 = ws.cell(cur_row, 14, value=suma_r)
                 cv5.number_format = num_fmt_money
                 cv5.fill = fill_pago_col
