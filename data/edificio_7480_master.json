@@ -61,7 +61,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JESUS EMILIO MONSALVE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43562219",
+      "clave": "80000301",
+      "refer": "0301"
     },
     {
       "unidad": "0302",
@@ -90,7 +96,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Claudia Patricia Rodriguez F",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43814009",
+      "clave": "80000302",
+      "refer": "0302"
     },
     {
       "unidad": "0303",
@@ -119,7 +131,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JOHN ENRIQUE VILLA TAMAYO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "3404957",
+      "clave": "80000303",
+      "refer": "0303"
     },
     {
       "unidad": "0304",
@@ -148,7 +166,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CARLOS ANDRES RIOS JARAMILLO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1017159919",
+      "clave": "80000304",
+      "refer": "0304"
     },
     {
       "unidad": "0305",
@@ -177,7 +201,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Andres Felipe Calderon Orozco",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "71174924",
+      "clave": "80000305",
+      "refer": "0305"
     },
     {
       "unidad": "0401",
@@ -206,7 +236,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "AMAURY RETERÍA CUESTA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "54258293",
+      "clave": "80000401",
+      "refer": "0401"
     },
     {
       "unidad": "0402",
@@ -235,7 +271,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SINDICATO TEXTIL DEL HATO FABR",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "890905733",
+      "clave": "80000402",
+      "refer": "0402"
     },
     {
       "unidad": "0403",
@@ -264,7 +306,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ALVARO ANTONIO GONZALEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "70071941",
+      "clave": "80000403",
+      "refer": "0403"
     },
     {
       "unidad": "0404",
@@ -293,7 +341,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "EDUARDO LUENGAS ESCOBAR",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "72292963",
+      "clave": "80000404",
+      "refer": "0404"
     },
     {
       "unidad": "0405",
@@ -303,7 +357,7 @@
       "tipo": "APTO",
       "ubicacion": "",
       "propietario": "BLACA NELLY GIRALDO",
-      "cc": "",
+      "cc": "0",
       "telefono": "",
       "email": "",
       "admon": "$244.000",
@@ -322,7 +376,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "BLACA NELLY GIRALDO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "0",
+      "clave": "80000405",
+      "refer": "0405"
     },
     {
       "unidad": "0501",
@@ -351,7 +411,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LUIS FERNANDO VILLEGAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8408410",
+      "clave": "80000501",
+      "refer": "0501"
     },
     {
       "unidad": "0502",
@@ -380,7 +446,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SOR MARÍA BEDOLLA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "21405979",
+      "clave": "80000502",
+      "refer": "0502"
     },
     {
       "unidad": "0503",
@@ -409,7 +481,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "FABIAN RUIZ MUNERA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "71226858",
+      "clave": "80000503",
+      "refer": "0503"
     },
     {
       "unidad": "0504",
@@ -438,7 +516,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LUIS FELIPE GUZMAN BUSTAMANTE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1000295216",
+      "clave": "80000504",
+      "refer": "0504"
     },
     {
       "unidad": "0505",
@@ -467,7 +551,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARIA DEL ROSARIO MUÑOZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "21523497",
+      "clave": "80000505",
+      "refer": "0505"
     },
     {
       "unidad": "0601",
@@ -496,7 +586,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ERIKA GARCÍA GÓMEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43817793",
+      "clave": "80000601",
+      "refer": "0601"
     },
     {
       "unidad": "0602",
@@ -525,7 +621,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Gilberto González López",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8393411",
+      "clave": "80000602",
+      "refer": "0602"
     },
     {
       "unidad": "0603",
@@ -554,7 +656,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Libardo Alfonso Berrio Lopez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8389958",
+      "clave": "80000603",
+      "refer": "0603"
     },
     {
       "unidad": "0604",
@@ -583,7 +691,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "EDDIE GOMEZ BERROCAL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "78744600",
+      "clave": "80000604",
+      "refer": "0604"
     },
     {
       "unidad": "U604",
@@ -593,7 +707,7 @@
       "tipo": "UTIL",
       "ubicacion": "UT. 9",
       "propietario": "Sandra Laverde",
-      "cc": "1036627461",
+      "cc": "1036.627.461",
       "telefono": "",
       "email": "",
       "admon": "$8.900",
@@ -612,7 +726,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Sandra Laverde",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1036.627.461",
+      "clave": "8000U604",
+      "refer": "U604"
     },
     {
       "unidad": "0605",
@@ -641,7 +761,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LORENA CEBALLOS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1020400554",
+      "clave": "80000605",
+      "refer": "0605"
     },
     {
       "unidad": "0701",
@@ -670,7 +796,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Astrid Milena Duque",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43904816",
+      "clave": "80000701",
+      "refer": "0701"
     },
     {
       "unidad": "0702",
@@ -699,7 +831,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "DIEGO DE JESUS GONZALEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "32322656",
+      "clave": "80000702",
+      "refer": "0702"
     },
     {
       "unidad": "0703",
@@ -728,7 +866,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LUIS FELIPE FRANCO GÓMEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "98702951",
+      "clave": "80000703",
+      "refer": "0703"
     },
     {
       "unidad": "0704",
@@ -757,7 +901,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SANDRA ELIANA LAVERDE        -",
+      "nominq": "NEVARDO MARIN OSORIO",
+      "inquilino": "NEVARDO MARIN OSORIO",
+      "cc_nit": "98710270",
+      "clave": "80000704",
+      "refer": "0704"
     },
     {
       "unidad": "0705",
@@ -786,7 +936,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARINA MUÑETÓN YEPEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "21702139",
+      "clave": "80000705",
+      "refer": "0705"
     },
     {
       "unidad": "0801",
@@ -815,7 +971,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GUSTAVO A. MEDINA A.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8156706",
+      "clave": "80000801",
+      "refer": "0801"
     },
     {
       "unidad": "P801",
@@ -844,7 +1006,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GUSTAVO A. MEDINA A.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8156706",
+      "clave": "8000P801",
+      "refer": "P801"
     },
     {
       "unidad": "0802",
@@ -873,7 +1041,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "KELIN DANIELA SANCHEZ VÉLEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1020430370",
+      "clave": "80000802",
+      "refer": "0802"
     },
     {
       "unidad": "0803",
@@ -902,7 +1076,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "INGRID TOBÓN RAMIREZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1152684469",
+      "clave": "80000803",
+      "refer": "0803"
     },
     {
       "unidad": "0804",
@@ -931,7 +1111,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Jose Conrado Hernandez Castill",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "3412250",
+      "clave": "80000804",
+      "refer": "0804"
     },
     {
       "unidad": "0805",
@@ -960,7 +1146,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "EDWIN ANDRES PALACIO LOPEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "98663038",
+      "clave": "80000805",
+      "refer": "0805"
     },
     {
       "unidad": "0901",
@@ -989,7 +1181,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Maribel Berrio Moncada",
+      "nominq": "INQ. Gustavo Berrio",
+      "inquilino": "INQ. Gustavo Berrio",
+      "cc_nit": "43917844",
+      "clave": "80000901",
+      "refer": "0901"
     },
     {
       "unidad": "0902",
@@ -1018,7 +1216,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JOSE ALEXANDER RODRIGUEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "80164948",
+      "clave": "80000902",
+      "refer": "0902"
     },
     {
       "unidad": "0903",
@@ -1047,7 +1251,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "YURI ANDREA CASTAÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "42693745",
+      "clave": "80000903",
+      "refer": "0903"
     },
     {
       "unidad": "0904",
@@ -1076,7 +1286,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANGELA MARGARITA IDÁRRAGA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "22068994",
+      "clave": "80000904",
+      "refer": "0904"
     },
     {
       "unidad": "0905",
@@ -1105,7 +1321,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LINA MARÍA SEPULVEDA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "42902331",
+      "clave": "80000905",
+      "refer": "0905"
     },
     {
       "unidad": "1001",
@@ -1134,7 +1356,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "EDWIN PALACIO LOPEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "98663038",
+      "clave": "80001001",
+      "refer": "1001"
     },
     {
       "unidad": "1002",
@@ -1163,7 +1391,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Joaquin Albeiro Vasquez Alzate",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "70976310",
+      "clave": "80001002",
+      "refer": "1002"
     },
     {
       "unidad": "1003",
@@ -1192,7 +1426,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ASTRID MARLENY VALENCIA GARCIA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43677766",
+      "clave": "80001003",
+      "refer": "1003"
     },
     {
       "unidad": "1004",
@@ -1221,7 +1461,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MONICA LOPERA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43637440",
+      "clave": "80001004",
+      "refer": "1004"
     },
     {
       "unidad": "1005",
@@ -1250,7 +1496,13 @@
       "estado": "En Mora",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JESUS MARÍA MARTINEZ G.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "71490369",
+      "clave": "80001005",
+      "refer": "1005"
     },
     {
       "unidad": "LC01",
@@ -1260,7 +1512,7 @@
       "tipo": "LOCAL",
       "ubicacion": "LOCAL",
       "propietario": "JUAN JOSÉ PELAEZ",
-      "cc": "900777367-7",
+      "cc": "0",
       "telefono": "",
       "email": "",
       "admon": "$836.200",
@@ -1279,7 +1531,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JUAN JOSÉ PELAEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "0",
+      "clave": "80LCLC01",
+      "refer": "LC01"
     },
     {
       "unidad": "LC02",
@@ -1289,7 +1547,7 @@
       "tipo": "LOCAL",
       "ubicacion": "LOCAL",
       "propietario": "JUAN JOSÉ PELAEZ",
-      "cc": "900777367-7",
+      "cc": "0",
       "telefono": "",
       "email": "",
       "admon": "$861.900",
@@ -1308,7 +1566,13 @@
       "estado": "Al Día",
       "saldoPendienteNum": 0.0,
       "saldoPendiente": "",
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JUAN JOSÉ PELAEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "0",
+      "clave": "80LCLC02",
+      "refer": "LC02"
     }
   ],
   "camposIncluidos": [

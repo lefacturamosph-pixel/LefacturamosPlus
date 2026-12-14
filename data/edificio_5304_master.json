@@ -73,7 +73,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -1690390.0,
-      "totalPendienteAcumulado": -1690390.0
+      "totalPendienteAcumulado": -1690390.0,
+      "nom": "OLGA BETANCUR",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011101",
+      "refer": "1101"
     },
     {
       "unidad": "1102",
@@ -131,7 +137,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -8.0,
-      "totalPendienteAcumulado": -8.0
+      "totalPendienteAcumulado": -8.0,
+      "nom": "LUZ MARINA VELEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011102",
+      "refer": "1102"
     },
     {
       "unidad": "1103",
@@ -189,7 +201,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANGELICA BENTLEY",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011103",
+      "refer": "1103"
     },
     {
       "unidad": "1104",
@@ -247,7 +265,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ALBERTO NARANJO-YISETH SUAREZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011104",
+      "refer": "1104"
     },
     {
       "unidad": "1105",
@@ -305,7 +329,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "DARIO MORALES BETANCUR",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011105",
+      "refer": "1105"
     },
     {
       "unidad": "1106",
@@ -363,7 +393,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ALEJANDRO LONDOÑO",
+      "nominq": "ASTRID PERDOMO",
+      "inquilino": "ASTRID PERDOMO",
+      "cc_nit": "",
+      "clave": "04011106",
+      "refer": "1106"
     },
     {
       "unidad": "1107",
@@ -421,7 +457,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 3000000.0,
-      "totalPendienteAcumulado": 3000000.0
+      "totalPendienteAcumulado": 3000000.0,
+      "nom": "REDDITO S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900792000-2",
+      "clave": "04011107",
+      "refer": "1107"
     },
     {
       "unidad": "1108",
@@ -479,7 +521,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SARA ESTHER ECHEVERRI",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011108",
+      "refer": "1108"
     },
     {
       "unidad": "1109",
@@ -487,7 +535,7 @@
       "bloque": "A1",
       "bloq": "A1",
       "propietario": "ERIKA SUGEY SANDOVAL MORA",
-      "cc": "C.EXT 478801",
+      "cc": "900739209-1",
       "email": "joberi69@hotmail.com",
       "telefono": "2680980",
       "coefNum": 3.571,
@@ -537,7 +585,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 1136667.0,
-      "totalPendienteAcumulado": 1136667.0
+      "totalPendienteAcumulado": 1136667.0,
+      "nom": "SOCIEDAD DE ACTIVOS ESPECIALES",
+      "nominq": "SAE",
+      "inquilino": "SAE",
+      "cc_nit": "900739209-1",
+      "clave": "04B11109",
+      "refer": "1109"
     },
     {
       "unidad": "1109",
@@ -595,7 +649,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 1136667.0,
-      "totalPendienteAcumulado": 1136667.0
+      "totalPendienteAcumulado": 1136667.0,
+      "nom": "SOCIEDAD DE ACTIVOS ESPECIALES",
+      "nominq": "SAE",
+      "inquilino": "SAE",
+      "cc_nit": "900739209-1",
+      "clave": "04B11109",
+      "refer": "1109"
     },
     {
       "unidad": "1110",
@@ -653,7 +713,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JORGE ARIAS BELTRAN",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04011110",
+      "refer": "1110"
     },
     {
       "unidad": "2101",
@@ -711,7 +777,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JUAN CARLOS MEJIA NARANJO",
+      "nominq": "MARIA I. ECHEVERRI",
+      "inquilino": "MARIA I. ECHEVERRI",
+      "cc_nit": "",
+      "clave": "04022101",
+      "refer": "2101"
     },
     {
       "unidad": "2102",
@@ -769,7 +841,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": -1450000.0,
-      "totalPendienteAcumulado": -1450000.0
+      "totalPendienteAcumulado": -1450000.0,
+      "nom": "DIEGO ACOSTA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022102",
+      "refer": "2102"
     },
     {
       "unidad": "2103",
@@ -827,7 +905,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANTONIO ZULUAGA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022103",
+      "refer": "2103"
     },
     {
       "unidad": "2104",
@@ -885,7 +969,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LUIS CARLOS ISAZA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022104",
+      "refer": "2104"
     },
     {
       "unidad": "2105",
@@ -943,7 +1033,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NATALIA LAGUNA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022105",
+      "refer": "2105"
     },
     {
       "unidad": "2106",
@@ -1001,7 +1097,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ALEX HERNANDEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022106",
+      "refer": "2106"
     },
     {
       "unidad": "2107",
@@ -1059,7 +1161,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 6168097.0,
-      "totalPendienteAcumulado": 6168097.0
+      "totalPendienteAcumulado": 6168097.0,
+      "nom": "MAURICIO MOSQUERA PUERTA",
+      "nominq": "MARGARITA PELAEZ VILLA",
+      "inquilino": "MARGARITA PELAEZ VILLA",
+      "cc_nit": "",
+      "clave": "04022107",
+      "refer": "2107"
     },
     {
       "unidad": "2108",
@@ -1117,7 +1225,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SIMON ACOSTA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022108",
+      "refer": "2108"
     },
     {
       "unidad": "2109",
@@ -1175,7 +1289,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "WILMAR MONCADA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022109",
+      "refer": "2109"
     },
     {
       "unidad": "2110",
@@ -1233,7 +1353,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GABRIEL AUGUSTO LUZ CONCEICAO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022110",
+      "refer": "2110"
     },
     {
       "unidad": "2111",
@@ -1291,7 +1417,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JAIME LONDOÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022111",
+      "refer": "2111"
     },
     {
       "unidad": "2112",
@@ -1349,7 +1481,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 5013966.0,
-      "totalPendienteAcumulado": 5013966.0
+      "totalPendienteAcumulado": 5013966.0,
+      "nom": "Cenit Capital Inmobiliaria SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "901653048-3",
+      "clave": "04022112",
+      "refer": "2112"
     },
     {
       "unidad": "2113",
@@ -1407,7 +1545,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NOLBERTO GARCES",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022113",
+      "refer": "2113"
     },
     {
       "unidad": "2114",
@@ -1465,7 +1609,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -1450000.0,
-      "totalPendienteAcumulado": -1450000.0
+      "totalPendienteAcumulado": -1450000.0,
+      "nom": "JULIO R. SALDARRIAGA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022114",
+      "refer": "2114"
     },
     {
       "unidad": "2115",
@@ -1523,7 +1673,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 3100000.0,
-      "totalPendienteAcumulado": 3100000.0
+      "totalPendienteAcumulado": 3100000.0,
+      "nom": "PROJUMAR S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900590388-7",
+      "clave": "04022115",
+      "refer": "2115"
     },
     {
       "unidad": "2116",
@@ -1581,7 +1737,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "OSCAR DARIO VILLEGAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022116",
+      "refer": "2116"
     },
     {
       "unidad": "2117",
@@ -1639,7 +1801,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CARLOS ALBERTO GOMEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "04022117",
+      "refer": "2117"
     }
   ],
   "anios": [

@@ -73,7 +73,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0601",
+      "refer": "23536"
     },
     {
       "unidad": "0701",
@@ -131,7 +137,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0701",
+      "refer": "23536"
     },
     {
       "unidad": "0702",
@@ -189,7 +201,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0702",
+      "refer": "23536"
     },
     {
       "unidad": "0703",
@@ -247,7 +265,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0703",
+      "refer": "23536"
     },
     {
       "unidad": "0704",
@@ -305,7 +329,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -102098.0,
-      "totalPendienteAcumulado": -102098.0
+      "totalPendienteAcumulado": -102098.0,
+      "nom": "MARCEL ORIOL PEREZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0704",
+      "refer": "23536"
     },
     {
       "unidad": "0801",
@@ -363,7 +393,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0801",
+      "refer": "23536"
     },
     {
       "unidad": "0802",
@@ -421,7 +457,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 421141.0,
-      "totalPendienteAcumulado": 421141.0
+      "totalPendienteAcumulado": 421141.0,
+      "nom": "NATALIA ANDREA SALAZAR CASTRO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0802",
+      "refer": "23536"
     },
     {
       "unidad": "0803",
@@ -479,7 +521,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 2758440.0,
-      "totalPendienteAcumulado": 2758440.0
+      "totalPendienteAcumulado": 2758440.0,
+      "nom": "DANIEL FELIPE ROMERO MADRIGAL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0803",
+      "refer": "23536"
     },
     {
       "unidad": "0804",
@@ -537,7 +585,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -13285.0,
-      "totalPendienteAcumulado": -13285.0
+      "totalPendienteAcumulado": -13285.0,
+      "nom": "ALBEIRO ACOSTA ANGEL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0804",
+      "refer": "23536"
     },
     {
       "unidad": "0901",
@@ -595,7 +649,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JULIANA LOTERO PELAEZ",
+      "nominq": "CARLOS MANUEL URIBE MESA",
+      "inquilino": "CARLOS MANUEL URIBE MESA",
+      "cc_nit": "",
+      "clave": "27AP0901",
+      "refer": "23536"
     },
     {
       "unidad": "0902",
@@ -653,7 +713,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SANTIAGO MIGUEL VELEZ CASTAÑED",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0902",
+      "refer": "23536"
     },
     {
       "unidad": "0903",
@@ -711,7 +777,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GILBERTO ANTONIO HERNANDEZ J",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0903",
+      "refer": "23536"
     },
     {
       "unidad": "0904",
@@ -769,7 +841,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 573787.0,
-      "totalPendienteAcumulado": 573787.0
+      "totalPendienteAcumulado": 573787.0,
+      "nom": "BEATRIZ EUGENIA JARAMILLO VASQ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP0904",
+      "refer": "23536"
     },
     {
       "unidad": "1001",
@@ -827,7 +905,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "BALLENA AZUL S.A.S",
+      "nominq": "PRIMERA TRUJILLO KALTEMBACH",
+      "inquilino": "PRIMERA TRUJILLO KALTEMBACH",
+      "cc_nit": "",
+      "clave": "27AP1001",
+      "refer": "23536"
     },
     {
       "unidad": "1002",
@@ -885,7 +969,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -60253.0,
-      "totalPendienteAcumulado": -60253.0
+      "totalPendienteAcumulado": -60253.0,
+      "nom": "DIANA MARCELA PLAZAS ELEJALDE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1002",
+      "refer": "23536"
     },
     {
       "unidad": "1003",
@@ -943,7 +1033,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JESUS RICAUTE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1003",
+      "refer": "23536"
     },
     {
       "unidad": "1004",
@@ -1001,7 +1097,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1004",
+      "refer": "23536"
     },
     {
       "unidad": "1101",
@@ -1059,7 +1161,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1101",
+      "refer": "23536"
     },
     {
       "unidad": "1102",
@@ -1117,7 +1225,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "XIMENA ANDREA RAMOS AREVALO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1102",
+      "refer": "23536"
     },
     {
       "unidad": "1103",
@@ -1175,7 +1289,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JUAN CARLOS VELASQUEZ GAVIRIA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1103",
+      "refer": "23536"
     },
     {
       "unidad": "1104",
@@ -1233,7 +1353,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "LILIANA DEL ROSARIO CASTAÑO G",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1104",
+      "refer": "23536"
     },
     {
       "unidad": "1201",
@@ -1291,7 +1417,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -1462.0,
-      "totalPendienteAcumulado": -1462.0
+      "totalPendienteAcumulado": -1462.0,
+      "nom": "JULIANA ANDREA MONTOYA GAVIRIA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1201",
+      "refer": "23536"
     },
     {
       "unidad": "1202",
@@ -1349,7 +1481,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1202",
+      "refer": "23536"
     },
     {
       "unidad": "1203",
@@ -1407,7 +1545,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARGARITA MARIA BETANCUR MARIN",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1203",
+      "refer": "23536"
     },
     {
       "unidad": "1204",
@@ -1465,7 +1609,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 1143034.0,
-      "totalPendienteAcumulado": 1143034.0
+      "totalPendienteAcumulado": 1143034.0,
+      "nom": "TOMAS DUQUE GIRALDO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1204",
+      "refer": "23536"
     },
     {
       "unidad": "1301",
@@ -1523,7 +1673,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARTIN ALONZO YEPEZ CARDENAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1301",
+      "refer": "23536"
     },
     {
       "unidad": "1302",
@@ -1581,7 +1737,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 5346618.0,
-      "totalPendienteAcumulado": 5346618.0
+      "totalPendienteAcumulado": 5346618.0,
+      "nom": "JULIANA LOTERO PELAEZ",
+      "nominq": "CARLOS MANUEL URIBE MESA",
+      "inquilino": "CARLOS MANUEL URIBE MESA",
+      "cc_nit": "",
+      "clave": "27AP1302",
+      "refer": "23536"
     },
     {
       "unidad": "1303",
@@ -1639,7 +1801,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -466199.0,
-      "totalPendienteAcumulado": -466199.0
+      "totalPendienteAcumulado": -466199.0,
+      "nom": "EDILMA DE JESUS ZAPATA ZAPATA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1303",
+      "refer": "23536"
     },
     {
       "unidad": "1304",
@@ -1697,7 +1865,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1304",
+      "refer": "23536"
     },
     {
       "unidad": "1401",
@@ -1755,7 +1929,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CLAUDIA PATRICIA MARIN GOMEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1401",
+      "refer": "23536"
     },
     {
       "unidad": "1402",
@@ -1813,7 +1993,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NELSON PARADA MEDINA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1402",
+      "refer": "23536"
     },
     {
       "unidad": "1403",
@@ -1871,7 +2057,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MANUELA SALAZAR CASAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1403",
+      "refer": "23536"
     },
     {
       "unidad": "1404",
@@ -1929,7 +2121,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CLAUDIA PATRICIA MARIN GOMEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1404",
+      "refer": "23536"
     },
     {
       "unidad": "1501",
@@ -1987,7 +2185,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1501",
+      "refer": "23536"
     },
     {
       "unidad": "1502",
@@ -2045,7 +2249,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1502",
+      "refer": "23536"
     },
     {
       "unidad": "1503",
@@ -2103,7 +2313,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "BLANCA FLOR RAMIREZ        y-o",
+      "nominq": "GERMAN BOTERO",
+      "inquilino": "GERMAN BOTERO",
+      "cc_nit": "",
+      "clave": "27AP1503",
+      "refer": "23536"
     },
     {
       "unidad": "1504",
@@ -2161,7 +2377,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARTHA LUCIA RIVERA LODOÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1504",
+      "refer": "23536"
     },
     {
       "unidad": "1601",
@@ -2219,7 +2441,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "BIBIANA CRISTINA OSORIO ECHEVE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1601",
+      "refer": "23536"
     },
     {
       "unidad": "1602",
@@ -2277,7 +2505,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANDRES LEONARDO CAMPIÑO BELTRA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1602",
+      "refer": "23536"
     },
     {
       "unidad": "1603",
@@ -2335,7 +2569,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Carolina Colorado",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1603",
+      "refer": "23536"
     },
     {
       "unidad": "1604",
@@ -2393,7 +2633,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARTHA LUCIA RIVERA LODOÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1604",
+      "refer": "23536"
     },
     {
       "unidad": "1701",
@@ -2451,7 +2697,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JUAN CAMILO PIEDRAHITA VELASQU",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1701",
+      "refer": "23536"
     },
     {
       "unidad": "1702",
@@ -2509,7 +2761,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANDRES LEONARDO CAMPIÑO BELTRA",
+      "nominq": "ROSANA VALBUENA ROA",
+      "inquilino": "ROSANA VALBUENA ROA",
+      "cc_nit": "",
+      "clave": "27AP1702",
+      "refer": "23536"
     },
     {
       "unidad": "1703",
@@ -2567,7 +2825,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 619574.0,
-      "totalPendienteAcumulado": 619574.0
+      "totalPendienteAcumulado": 619574.0,
+      "nom": "GIOVANNA NARANJO GUZMAN",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1703",
+      "refer": "23536"
     },
     {
       "unidad": "1704",
@@ -2625,7 +2889,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 611483.0,
-      "totalPendienteAcumulado": 611483.0
+      "totalPendienteAcumulado": 611483.0,
+      "nom": "JUAN CARLOS OROZCO OSORIO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1704",
+      "refer": "23536"
     },
     {
       "unidad": "1801",
@@ -2683,7 +2953,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1801",
+      "refer": "23536"
     },
     {
       "unidad": "1802",
@@ -2741,7 +3017,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "VERONICA VASQUEZ ECHEVERRI",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1802",
+      "refer": "23536"
     },
     {
       "unidad": "1803",
@@ -2799,7 +3081,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 573787.0,
-      "totalPendienteAcumulado": 573787.0
+      "totalPendienteAcumulado": 573787.0,
+      "nom": "HECTOR MANUEL PENAGOS CALLE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1803",
+      "refer": "23536"
     },
     {
       "unidad": "1804",
@@ -2857,7 +3145,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ALEXANDER OSPINA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1804",
+      "refer": "23536"
     },
     {
       "unidad": "1901",
@@ -2915,7 +3209,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1901",
+      "refer": "23536"
     },
     {
       "unidad": "1902",
@@ -2973,7 +3273,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1902",
+      "refer": "23536"
     },
     {
       "unidad": "1903",
@@ -3031,7 +3337,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GRAZZ SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1903",
+      "refer": "23536"
     },
     {
       "unidad": "1904",
@@ -3089,7 +3401,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GLORIA INES ESCOBAR DE ORTIZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP1904",
+      "refer": "23536"
     },
     {
       "unidad": "2001",
@@ -3147,7 +3465,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2001",
+      "refer": "23536"
     },
     {
       "unidad": "2002",
@@ -3205,7 +3529,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2002",
+      "refer": "23536"
     },
     {
       "unidad": "2003",
@@ -3263,7 +3593,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 135.0,
-      "totalPendienteAcumulado": 135.0
+      "totalPendienteAcumulado": 135.0,
+      "nom": "SANDRA CECILIA ACOSTA OSPINA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2003",
+      "refer": "23536"
     },
     {
       "unidad": "2004",
@@ -3321,7 +3657,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2004",
+      "refer": "23536"
     },
     {
       "unidad": "2101",
@@ -3379,7 +3721,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "FABIOLA ESCOBAR RESTREPO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2101",
+      "refer": "23536"
     },
     {
       "unidad": "2102",
@@ -3437,7 +3785,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NELSON PARADA MEDINA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2102",
+      "refer": "23536"
     },
     {
       "unidad": "2103",
@@ -3495,7 +3849,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CAMILO GARCIA MARTINEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2103",
+      "refer": "23536"
     },
     {
       "unidad": "2104",
@@ -3553,7 +3913,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MARTHA LUCIA RIVERA LODOÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2104",
+      "refer": "23536"
     },
     {
       "unidad": "2201",
@@ -3611,7 +3977,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "MUO S.A.S.",
+      "nominq": "CARRERA 46 #14-213",
+      "inquilino": "CARRERA 46 #14-213",
+      "cc_nit": "901629054-7",
+      "clave": "27AP2201",
+      "refer": "23536"
     },
     {
       "unidad": "2202",
@@ -3669,7 +4041,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -438.0,
-      "totalPendienteAcumulado": -438.0
+      "totalPendienteAcumulado": -438.0,
+      "nom": "RAUL FERNANDO MUÑOZ ROJAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2202",
+      "refer": "23536"
     },
     {
       "unidad": "2203",
@@ -3727,7 +4105,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -13.0,
-      "totalPendienteAcumulado": -13.0
+      "totalPendienteAcumulado": -13.0,
+      "nom": "MUO S.A.S.",
+      "nominq": "CARRERA 46 #14-213",
+      "inquilino": "CARRERA 46 #14-213",
+      "cc_nit": "901629054-7",
+      "clave": "27AP2203",
+      "refer": "23536"
     },
     {
       "unidad": "2204",
@@ -3785,7 +4169,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "COLOMBIA INTEGRAL DE TRANSPORT",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2204",
+      "refer": "23536"
     },
     {
       "unidad": "2301",
@@ -3843,7 +4233,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GRUPO EMPRESARIAL MAZAL S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2301",
+      "refer": "23536"
     },
     {
       "unidad": "2302",
@@ -3901,7 +4297,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GRUPO EMPRESARIAL MAZAL S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2302",
+      "refer": "23536"
     },
     {
       "unidad": "2303",
@@ -3959,7 +4361,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GRUPO EMPRESARIAL MAZAL S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2303",
+      "refer": "23536"
     },
     {
       "unidad": "2304",
@@ -4017,7 +4425,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "GRUPO EMPRESARIAL MAZAL S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2304",
+      "refer": "23536"
     },
     {
       "unidad": "2401",
@@ -4075,7 +4489,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 385246.0,
-      "totalPendienteAcumulado": 385246.0
+      "totalPendienteAcumulado": 385246.0,
+      "nom": "CONEXUS COLOMBIA S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2401",
+      "refer": "23536"
     },
     {
       "unidad": "2402",
@@ -4133,7 +4553,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ANDRES LEONARDO CAMPIÑO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2402",
+      "refer": "23536"
     },
     {
       "unidad": "2403",
@@ -4191,7 +4617,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 1576103.0,
-      "totalPendienteAcumulado": 1576103.0
+      "totalPendienteAcumulado": 1576103.0,
+      "nom": "Moisés Fernando Sánchez Caldas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2403",
+      "refer": "23536"
     },
     {
       "unidad": "2404",
@@ -4249,7 +4681,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JOSEPH ALVANDOR MC NEAL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2404",
+      "refer": "23536"
     },
     {
       "unidad": "2501",
@@ -4307,7 +4745,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 443950.0,
-      "totalPendienteAcumulado": 443950.0
+      "totalPendienteAcumulado": 443950.0,
+      "nom": "ANA PAULINA CASTRILLON ALZATE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2501",
+      "refer": "23536"
     },
     {
       "unidad": "2502",
@@ -4365,7 +4809,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -344296.0,
-      "totalPendienteAcumulado": -344296.0
+      "totalPendienteAcumulado": -344296.0,
+      "nom": "MARTA LILYAM PEREZ CORREA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2502",
+      "refer": "23536"
     },
     {
       "unidad": "2503",
@@ -4423,7 +4873,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -513929.0,
-      "totalPendienteAcumulado": -513929.0
+      "totalPendienteAcumulado": -513929.0,
+      "nom": "ALEIDA LUCIA BOHORQUEZ VASQUEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2503",
+      "refer": "23536"
     },
     {
       "unidad": "2504",
@@ -4481,7 +4937,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 573787.0,
-      "totalPendienteAcumulado": 573787.0
+      "totalPendienteAcumulado": 573787.0,
+      "nom": "DANIEL FELIPE BENITEZ RUIZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2504",
+      "refer": "23536"
     },
     {
       "unidad": "2601",
@@ -4539,7 +5001,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2601",
+      "refer": "23536"
     },
     {
       "unidad": "2602",
@@ -4597,7 +5065,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "PIEZA URBANA S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2602",
+      "refer": "23536"
     },
     {
       "unidad": "2603",
@@ -4655,7 +5129,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -517.0,
-      "totalPendienteAcumulado": -517.0
+      "totalPendienteAcumulado": -517.0,
+      "nom": "JULIETH ALEXANDRA OSORNO SEPUL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2603",
+      "refer": "23536"
     },
     {
       "unidad": "2604",
@@ -4713,7 +5193,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 565412.0,
-      "totalPendienteAcumulado": 565412.0
+      "totalPendienteAcumulado": 565412.0,
+      "nom": "DANIEL FELIPE BENITEZ RUIZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "27AP2604",
+      "refer": "23536"
     }
   ],
   "anios": [

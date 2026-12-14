@@ -244,8 +244,20 @@ def normalizar_unidad_dbplus(u: Dict[str, Any]) -> Dict[str, Any]:
     """
     apto = str(u.get("apto") or u.get("unidad") or "").strip()
     bloq = str(u.get("bloq") or u.get("bloque") or "00").strip() or "00"
-    prop = str(u.get("propietario") or "").strip()
+    nom_raw = str(u.get("nom") or u.get("propietario") or "").strip()
+    nominq_raw = str(u.get("nominq") or u.get("inquilino") or "").strip()
+    # En MMxxxx.DBF, NOM tiene máximo 30 caracteres: a veces NOMINQ es continuación del apellido
+    # (ej. 'SALAMANCA MUÑ' + 'OZ' o 'Carrasca' + 'l') y otras veces es el inquilino/arrendatario real.
+    nom_completo = nom_raw
+    nominq_efectivo = nominq_raw
+    if nom_raw and nominq_raw:
+        if len(nom_raw) >= 27 and len(nominq_raw) <= 6 and " " not in nominq_raw and not nom_raw.endswith("-"):
+            nom_completo = f"{nom_raw}{nominq_raw}".strip()
+            nominq_efectivo = ""
+    prop = nom_completo.rstrip(" -").strip() or nom_raw
     cc = str(u.get("cc") or u.get("cc_nit") or "").strip()
+    clave_mm = str(u.get("clave") or "").strip()
+    refer_mm = str(u.get("refer") or "").strip()
     email = str(u.get("email") or "").strip()
     fac = u.get("fac") or ""
 
@@ -296,7 +308,13 @@ def normalizar_unidad_dbplus(u: Dict[str, Any]) -> Dict[str, Any]:
         "fac": fac,
         "coefNum": round(coef, 4),
         "propietario": prop,
+        "nom": prop,
+        "nominq": nominq_efectivo,
+        "inquilino": nominq_efectivo,
         "cc": cc,
+        "cc_nit": cc,
+        "clave": clave_mm,
+        "refer": refer_mm,
         "email": email,
         "actual": admon,
         "admon": admon,
@@ -895,9 +913,13 @@ def _extraer_transacciones_pdf(
         aa, mes, dia = normalizar_fecha(fecha_raw, default_year=default_year)
         fecha_str = f"{aa}-{int(mes):02d}-{int(dia):02d}"
 
-        # Separar posible referencia numérica larga de la descripción
-        refs_found = re.findall(r"\b\d{4,14}\b", desc_raw)
-        ref_str = " ".join(refs_found[:2])
+        # Separar Referencia 1 y Referencia 2 del texto del PDF (etiquetadas o numéricas)
+        m_ref1 = re.search(r"(?:REF(?:ERENCIA)?\s*1|REF1)\s*[:#\-]?\s*([A-Z0-9\-]{2,20})", desc_raw, flags=re.I)
+        m_ref2 = re.search(r"(?:REF(?:ERENCIA)?\s*2|REF2)\s*[:#\-]?\s*([A-Z0-9\-]{2,20})", desc_raw, flags=re.I)
+        refs_num = re.findall(r"\b\d{4,14}\b", desc_raw)
+        ref1_val = m_ref1.group(1).strip() if m_ref1 else (refs_num[0] if len(refs_num) >= 1 else "")
+        ref2_val = m_ref2.group(1).strip() if m_ref2 else (refs_num[1] if len(refs_num) >= 2 else "")
+        ref_str = " | ".join(p for p in (ref1_val, ref2_val) if p)
 
         transacciones.append({
             "fecha": fecha_str,
@@ -906,7 +928,9 @@ def _extraer_transacciones_pdf(
             "dia": dia,
             "descripcion": desc_raw,
             "referencia": ref_str,
-            "texto_completo": quitar_tildes(f"{desc_raw} {ref_str}"),
+            "referencia1": ref1_val,
+            "referencia2": ref2_val,
+            "texto_completo": quitar_tildes(f"{desc_raw} {ref1_val} {ref2_val}"),
             "valor": round(float(valor), 2),
             "valorFmt": f"${valor:,.0f}".replace(",", ".")
         })
@@ -933,6 +957,8 @@ def _procesar_filas_tabulares(
     col_fecha = -1
     col_desc_list: List[int] = []
     col_ref_list: List[int] = []
+    col_ref1 = -1
+    col_ref2 = -1
     col_valor = -1
     col_credito = -1
     col_debito = -1
@@ -956,6 +982,8 @@ def _procesar_filas_tabulares(
         c_nat = -1
         c_descs: List[int] = []
         c_refs: List[int] = []
+        c_ref1 = -1
+        c_ref2 = -1
         matches = 0
 
         for col_idx, text in enumerate(row_str):
@@ -986,6 +1014,10 @@ def _procesar_filas_tabulares(
                 matches += 1
             elif any(k == clean_t or (len(k) >= 3 and k in clean_t) for k in keywords_ref):
                 c_refs.append(col_idx)
+                if c_ref1 == -1 and (clean_t in ("ref1", "referencia1", "referencia", "ref", "documento", "nrodocumento") or "referencia1" in clean_t or "ref1" in clean_t):
+                    c_ref1 = col_idx
+                elif c_ref2 == -1 and (clean_t in ("ref2", "referencia2", "referenciaadicional", "refadicional") or "referencia2" in clean_t or "ref2" in clean_t):
+                    c_ref2 = col_idx
                 matches += 1
 
         tiene_dinero = (c_cred != -1 or c_val != -1)
@@ -998,6 +1030,8 @@ def _procesar_filas_tabulares(
             col_naturaleza = c_nat
             col_desc_list = c_descs
             col_ref_list = c_refs
+            col_ref1 = c_ref1
+            col_ref2 = c_ref2
             break
 
     # Heurística de respaldo si no hubo fila de encabezados explícita
@@ -1086,15 +1120,28 @@ def _procesar_filas_tabulares(
                 if s and s not in desc_parts:
                     desc_parts.append(s)
 
+        def _clean_ref_cell(c_idx: int) -> str:
+            if c_idx == -1 or c_idx >= len(row) or row[c_idx] is None:
+                return ""
+            sv = str(row[c_idx]).strip()
+            if re.match(r"^\d+\.0$", sv):
+                sv = sv[:-2]
+            return sv
+
+        ref1_val = _clean_ref_cell(col_ref1)
+        ref2_val = _clean_ref_cell(col_ref2)
         ref_parts = []
+        for rv in (ref1_val, ref2_val):
+            if rv and rv not in ref_parts:
+                ref_parts.append(rv)
         for cr in col_ref_list:
-            if cr < len(row) and row[cr] is not None:
-                s = str(row[cr]).strip()
-                # Limpiar '.0' que Excel pone en referencias numéricas
-                if re.match(r"^\d+\.0$", s):
-                    s = s[:-2]
-                if s and s not in ref_parts:
-                    ref_parts.append(s)
+            sv = _clean_ref_cell(cr)
+            if sv and sv not in ref_parts:
+                ref_parts.append(sv)
+        if not ref1_val and len(ref_parts) >= 1:
+            ref1_val = ref_parts[0]
+        if not ref2_val and len(ref_parts) >= 2:
+            ref2_val = ref_parts[1]
 
         # Si quedaron columnas de texto adicionales útiles (ej. Tercero/Nombre no capturado), incluir en texto_completo
         usados = set([col_fecha, col_credito, col_debito, col_valor, col_naturaleza] + col_desc_list + col_ref_list)
@@ -1125,6 +1172,8 @@ def _procesar_filas_tabulares(
             "dia": dia,
             "descripcion": raw_desc or raw_ref or desc_completa or "ABONO BANCARIO",
             "referencia": raw_ref,
+            "referencia1": ref1_val,
+            "referencia2": ref2_val,
             "texto_completo": quitar_tildes(desc_completa),
             "valor": round(float(valor), 2),
             "valorFmt": f"${valor:,.0f}".replace(",", ".")
@@ -1397,10 +1446,11 @@ def leer_unidades_desde_planilla_base(planilla_bytes: bytes) -> List[Dict[str, A
 # ==============================================================================
 # MOTOR INTELIGENTE DE MATCHING (CRUCE EXTRACTO VS EDIFICIO DBPLUS)
 # ==============================================================================
-def extraer_posibles_aptos(texto: str) -> Tuple[List[str], List[str]]:
+def extraer_posibles_aptos(texto: str, cod_edificio: str = "") -> Tuple[List[str], List[str]]:
     """
-    Extrae posibles identificadores de inmueble de una descripción bancaria.
-    Retorna (explicitos_alta_confianza, sueltos_contexto).
+    Extrae posibles identificadores de inmueble de una descripción o referencia bancaria.
+    Retorna (explicitos_alta_confianza, sueltos_contexto), filtrando falsos positivos
+    como años (2018-2035), códigos de sucursal/oficina/cajero/convenio/cuenta o código del edificio.
     """
     t = quitar_tildes(texto)
     explicitos: List[str] = []
@@ -1418,10 +1468,28 @@ def extraer_posibles_aptos(texto: str) -> Tuple[List[str], List[str]]:
             if e_str and e_str not in explicitos:
                 explicitos.append(e_str)
 
-    # 2. Números sueltos de 2 a 4 dígitos (descartando años 2018..2035)
-    for e in re.findall(r"\b(\d{2,4})\b", t):
+    # 1b. Código de edificio + apto concatenado (ej. 49010103 o 4901-0103)
+    cod_clean = re.sub(r"[^0-9]", "", str(cod_edificio or ""))
+    if len(cod_clean) == 4:
+        for m_cod in re.findall(rf"\b{cod_clean}[\s\-_]?(\d{{3,4}})\b", t):
+            if m_cod not in explicitos:
+                explicitos.append(m_cod)
+
+    # 2. Enmascarar números ligados a sucursales/oficinas/cajeros/cuentas/teléfonos/convenios
+    # para que NO se confundan con un apartamento al buscar números sueltos
+    t_limpio = re.sub(
+        r"\b(?:SUC(?:URSAL)?|OFIC(?:INA)?|CAJ(?:ERO)?|CTA|CUENTA|CONV(?:ENIO)?|AUT(?:ORIZACION)?|EXITO|CARULLA|BANCOLOMBIA|DAVIVIENDA|NIT|TEL|CEL|PISO|CRA|CLL|CALLE|CARRERA|AV)\s*[:#\-]?\s*\d{2,10}\b",
+        " ",
+        t,
+        flags=re.IGNORECASE,
+    )
+
+    # Números sueltos de 2 a 4 dígitos (descartando años 2018..2035 y código del edificio)
+    for e in re.findall(r"\b(\d{2,4})\b", t_limpio):
         e_str = str(e).strip()
         if len(e_str) == 4 and 2018 <= int(e_str) <= 2035:
+            continue
+        if cod_clean and e_str == cod_clean:
             continue
         if e_str not in explicitos and e_str not in sueltos:
             sueltos.append(e_str)
@@ -1429,32 +1497,50 @@ def extraer_posibles_aptos(texto: str) -> Tuple[List[str], List[str]]:
     return explicitos, sueltos
 
 
+def _valor_coincide_unidad(valor: float, u: Dict[str, Any]) -> bool:
+    tot_f = float(u.get("totalFinal", 0.0) or 0.0)
+    adm_f = float(u.get("admon", 0.0) or 0.0)
+    desc_f = float(u.get("valdesc", 0.0) or 0.0)
+    return (
+        (tot_f > 0 and abs(tot_f - valor) < 1.5)
+        or (adm_f > 0 and abs(adm_f - valor) < 1.5)
+        or (tot_f > 0 and desc_f > 0 and abs((tot_f - desc_f) - valor) < 1.5)
+    )
+
+
 def conciliar_extracto_con_edificio(
     transacciones: List[Dict[str, Any]],
     datos_edificio: Dict[str, Any]
 ) -> Dict[str, Any]:
     """
-    Cruza la lista de transacciones bancarias contra las unidades y propietarios
-    del edificio DBPlus, clasificando en semáforo:
-    - 🟢 Alta confianza (identificado automático)
-    - 🟡 Media confianza (sugerencia de coincidencia)
-    - 🔴 Baja confianza (no identificado / recibo adicional)
+    Motor de conciliación multi-pasada con doble verificación cruzada.
+    Cruza cada abono bancario (descripcion, referencia1, referencia2) contra el maestro
+    MMxxxx.DBF del edificio (NOM propietario, CC_NIT, NOMINQ inquilino, CLAVE y REFER):
+    - Evalúa 4 canales independientes (CLAVE, CC_NIT, Ref1/Ref2/Apto, NOM/NOMINQ)
+    - Si 2+ canales coinciden en el mismo apto -> Doble verificación (99-100%, verde)
+    - Si 2 canales fuertes se contradicen -> Alerta de conflicto (amarillo, revisión manual)
+    - Si un CC_NIT o nombre posee varios aptos -> desempata por apto explícito o valor exacto;
+      si sigue empatado, jamás adivina al azar.
+    - Nunca asigna automáticamente pagos ambiguos por solo valor repetido.
     """
     unidades_raw = datos_edificio.get("unidades", [])
     unidades = [normalizar_unidad_dbplus(u) for u in unidades_raw if (u.get("apto") or u.get("unidad"))]
     info_ed = datos_edificio.get("edificio", {})
     cod_edificio = str(datos_edificio.get("codigo", "")).replace("cj_", "").strip()
 
-    # Índices para búsqueda ultrarrápida
+    # Índices multi-campo desde el maestro MMxxxx.DBF
     map_apto_directo: Dict[str, Dict[str, Any]] = {}
     map_clave: Dict[str, Dict[str, Any]] = {}
-    map_cc: Dict[str, Dict[str, Any]] = {}
+    map_refer: Dict[str, List[Dict[str, Any]]] = {}
+    map_cc: Dict[str, List[Dict[str, Any]]] = {}
     map_nombres: List[Dict[str, Any]] = []
 
     stopwords_nom = {
         "EDIFICIO", "CONJUNTO", "APTO", "APARTAMENTO", "SENOR", "SENORA",
-        "PROPIETARIO", "PROPIETARIOS", "DEL", "LAS", "LOS", "PARA", "CON",
-        "INMOBILIARIA", "SAS", "LTDA", "BANCO", "LOCAL", "CASA"
+        "PROPIETARIO", "PROPIETARIOS", "INQUILINO", "INQ", "DEL", "LAS", "LOS",
+        "PARA", "CON", "INMOBILIARIA", "ARRENDAMIENTOS", "HOLDINGS", "SAS",
+        "LTDA", "BANCO", "LOCAL", "CASA", "PAGO", "PROV", "CONSIG", "EFECTIVO",
+        "TRANSFERENCIA", "PSE", "COLOMBIA", "MEDELLIN", "BOGOTA", "SUCURSAL"
     }
 
     for u in unidades:
@@ -1463,36 +1549,82 @@ def conciliar_extracto_con_edificio(
         apto_sin_ceros = str(int(apto_raw)) if apto_raw.isdigit() else apto_raw
         bloq = u["bloq"].upper()
         bloq_2 = bloq.zfill(2) if bloq.isdigit() else bloq[:2].ljust(2, "0")
-        clave = f"{cod_edificio[-2:].zfill(2)}{bloq_2}{apto_norm}"
+        clave_sint = f"{cod_edificio[-2:].zfill(2)}{bloq_2}{apto_norm}"
 
         map_apto_directo[apto_norm] = u
         map_apto_directo[apto_raw] = u
         if len(apto_sin_ceros) >= 2:
             map_apto_directo.setdefault(apto_sin_ceros, u)
-        # También clave compuesta Bloque+Apto (ej. "020301" o "2-301")
         if bloq not in ("00", "0", "AP", ""):
             map_apto_directo[f"{bloq}{apto_raw}"] = u
             map_apto_directo[f"{bloq}-{apto_sin_ceros}"] = u
+        if cod_edificio.isdigit() and len(cod_edificio) == 4:
+            map_apto_directo[f"{cod_edificio}{apto_norm}"] = u
 
-        map_clave[clave] = u
+        map_clave[clave_sint] = u
+        clave_mm = quitar_tildes(u.get("clave", "")).strip()
+        if len(clave_mm) >= 5:
+            map_clave[clave_mm] = u
 
-        cc_clean = re.sub(r"[^0-9]", "", u["cc"])
+        refer_mm = quitar_tildes(u.get("refer", "")).strip()
+        if refer_mm:
+            map_refer.setdefault(refer_mm, []).append(u)
+            if refer_mm.isdigit():
+                r_norm = refer_mm.zfill(4)
+                if u not in map_refer.setdefault(r_norm, []):
+                    map_refer[r_norm].append(u)
+
+        # Indexar CC_NIT como LISTA (un propietario/empresa puede tener varios aptos!)
+        cc_clean = re.sub(r"[^0-9]", "", u.get("cc_nit") or u.get("cc") or "")
         if len(cc_clean) >= 6:
-            map_cc[cc_clean] = u
-            if len(cc_clean) >= 9:
-                map_cc.setdefault(cc_clean[:9], u)
+            if u not in map_cc.setdefault(cc_clean, []):
+                map_cc[cc_clean].append(u)
+            if len(cc_clean) >= 10:
+                # NIT con dígito de verificación (10 dígitos) -> indexar también base de 9 dígitos
+                base9 = cc_clean[:9]
+                if u not in map_cc.setdefault(base9, []):
+                    map_cc[base9].append(u)
 
-        nombre = quitar_tildes(u["propietario"])
-        if nombre:
-            palabras = [w for w in re.split(r"[^A-Z0-9]", nombre) if len(w) >= 3 and w not in stopwords_nom]
+        # Indexar NOM (propietario) Y NOMINQ (inquilino/arrendatario) desde MMxxxx.DBF
+        for campo_nom, etiqueta_persona in (
+            (u.get("nom") or u.get("propietario") or "", "Propietario NOM"),
+            (u.get("nominq") or u.get("inquilino") or "", "Inquilino NOMINQ"),
+        ):
+            nombre_up = quitar_tildes(campo_nom)
+            if not nombre_up:
+                continue
+            palabras = [w for w in re.split(r"[^A-Z0-9]", nombre_up) if len(w) >= 3 and w not in stopwords_nom]
             if palabras:
-                map_nombres.append({"unidad": u, "nombre_completo": nombre, "palabras": palabras})
+                map_nombres.append({
+                    "unidad": u,
+                    "nombre_completo": nombre_up,
+                    "palabras": palabras,
+                    "origen": etiqueta_persona,
+                })
 
-    # Contar frecuencia de cada apellido/palabra para saber si un apellido es único en el edificio
-    freq_palabras: Dict[str, int] = {}
+    # Frecuencia de cada palabra/apellido por unidad distinta (para distinguir apellidos únicos)
+    unidades_por_palabra: Dict[str, set] = {}
     for item in map_nombres:
+        ap_id = item["unidad"]["apto"]
         for w in set(item["palabras"]):
-            freq_palabras[w] = freq_palabras.get(w, 0) + 1
+            unidades_por_palabra.setdefault(w, set()).add(ap_id)
+    freq_palabras = {w: len(s) for w, s in unidades_por_palabra.items()}
+
+    def _desempatar_unidades(cands: List[Dict[str, Any]], valor_tx: float, ref_tokens: List[str], explicitos_tx: List[str]) -> Tuple[Optional[Dict[str, Any]], str]:
+        """Si una cédula/NIT o nombre pertenece a varios aptos, desempata con apto explícito o valor exacto."""
+        if len(cands) == 1:
+            return cands[0], ""
+        # 1. ¿Alguno de los aptos del propietario aparece en ref1/ref2 o texto explícito?
+        cands_set = {c["apto"].upper().zfill(4) if c["apto"].isdigit() else c["apto"].upper(): c for c in cands}
+        for tok in list(ref_tokens) + list(explicitos_tx):
+            tn = tok.zfill(4) if tok.isdigit() else tok
+            if tn in cands_set:
+                return cands_set[tn], f"desempatado por Apto {cands_set[tn]['apto']}"
+        # 2. ¿El valor del pago coincide exactamente con SOLO UNO de los aptos de ese propietario?
+        con_val = [c for c in cands if _valor_coincide_unidad(valor_tx, c)]
+        if len(con_val) == 1:
+            return con_val[0], f"desempatado por valor exacto de Apto {con_val[0]['apto']}"
+        return None, ""
 
     pagos_clasificados = []
     total_recaudado = 0.0
@@ -1502,123 +1634,261 @@ def conciliar_extracto_con_edificio(
     aptos_sugeridos_por_valor: set = set()
 
     for idx, tx in enumerate(transacciones):
-        texto = quitar_tildes(tx.get("texto_completo") or f"{tx.get('descripcion', '')} {tx.get('referencia', '')}")
-        ref = quitar_tildes(str(tx.get("referencia", "")))
-        ref_digits = re.sub(r"[^0-9]", "", ref)
-        texto_digits = re.sub(r"[^0-9]", " ", texto)
+        desc_up = quitar_tildes(str(tx.get("descripcion") or ""))
+        ref1_up = quitar_tildes(str(tx.get("referencia1") or ""))
+        ref2_up = quitar_tildes(str(tx.get("referencia2") or ""))
+        ref_all_up = quitar_tildes(str(tx.get("referencia") or f"{ref1_up} {ref2_up}")).strip()
+        texto = quitar_tildes(tx.get("texto_completo") or f"{desc_up} {ref1_up} {ref2_up} {ref_all_up}")
         valor = float(tx["valor"])
         total_recaudado += valor
 
-        unidad_match = None
-        confianza = 0
-        criterio = "No Identificado"
-        sugerencias: List[str] = []
+        # Tokens limpios de referencia1 y referencia2 por separado
+        def _tokens_ref(r_txt: str) -> List[str]:
+            return [t for t in re.split(r"[\s|,\-/;:]+", r_txt) if t]
 
-        # 1. Búsqueda por CLAVE DBPlus en referencia o texto (ej: 80000302)
+        toks_ref1 = _tokens_ref(ref1_up)
+        toks_ref2 = _tokens_ref(ref2_up)
+        toks_ref_all = toks_ref1 + [t for t in toks_ref2 if t not in toks_ref1]
+        for t_extra in _tokens_ref(ref_all_up):
+            if t_extra not in toks_ref_all:
+                toks_ref_all.append(t_extra)
+
+        explicitos_txt, sueltos_txt = extraer_posibles_aptos(f"{desc_up} {ref1_up} {ref2_up}", cod_edificio=cod_edificio)
+
+        # ----------------------------------------------------------------------
+        # EVALUACIÓN INDEPENDIENTE DE 4 CANALES (PARA DOBLE CHEQUEO CRUZADO)
+        # ----------------------------------------------------------------------
+        senales: List[Dict[str, Any]] = []
+        nota_ambigua_dueno = ""
+
+        # CANAL 1: CLAVE DBPlus en Ref1, Ref2 o Descripción
         for clave, u in map_clave.items():
-            if clave in ref or clave in texto:
-                unidad_match = u
-                confianza = 100
-                criterio = f"Clave DBPlus ({clave})"
+            donde = (
+                "Ref1" if clave in ref1_up else
+                ("Ref2" if clave in ref2_up else ("Descripción" if clave in texto else ""))
+            )
+            if donde:
+                senales.append({
+                    "canal": "clave",
+                    "unidad": u,
+                    "confianza": 100,
+                    "detalle": f"CLAVE {clave} en {donde}",
+                })
                 break
 
-        # 2. Búsqueda por Cédula / NIT en referencia o texto
-        if not unidad_match:
-            for cc, u in map_cc.items():
-                if cc in ref_digits or cc in texto_digits:
-                    unidad_match = u
-                    confianza = 98
-                    criterio = f"Cédula/NIT Propietario ({cc})"
+        # CANAL 2: CC_NIT (Cédula / NIT del maestro MMxxxx) en Ref1, Ref2 o Descripción
+        # Buscar coincidencia exacta de secuencia de dígitos (evitar subcadenas accidentales)
+        digs_ref1 = re.findall(r"\d{6,14}", ref1_up)
+        digs_ref2 = re.findall(r"\d{6,14}", ref2_up)
+        digs_desc = re.findall(r"\d{6,14}", texto)
+        cc_encontrada = None
+        cc_donde = ""
+        for fuente_digs, etiqueta_f in ((digs_ref1, "Ref1"), (digs_ref2, "Ref2"), (digs_desc, "Descripción")):
+            for d_tok in fuente_digs:
+                d_sin_ceros = d_tok.lstrip("0") or d_tok
+                for cand_d in (d_tok, d_sin_ceros, d_sin_ceros[:9] if len(d_sin_ceros) >= 10 else ""):
+                    if cand_d and cand_d in map_cc:
+                        cc_encontrada = (cand_d, map_cc[cand_d])
+                        cc_donde = etiqueta_f
+                        break
+                if cc_encontrada:
                     break
+            if cc_encontrada:
+                break
 
-        # 3. Búsqueda de Apto explícito o referencia directa de unidad
-        if not unidad_match:
-            # 3a. Si la columna referencia ES exactamente un apto del edificio (muy común en convenios de recaudo)
-            for ref_tok in re.split(r"[\s|,\-/]+", ref):
-                if not ref_tok:
+        if cc_encontrada:
+            cc_val, cc_cands = cc_encontrada
+            u_cc, nota_des = _desempatar_unidades(cc_cands, valor, toks_ref_all, explicitos_txt)
+            if u_cc:
+                det_cc = f"CC_NIT {cc_val} en {cc_donde}" + (f" ({nota_des})" if nota_des else "")
+                senales.append({
+                    "canal": "cc_nit",
+                    "unidad": u_cc,
+                    "confianza": 98 if not nota_des else 94,
+                    "detalle": det_cc,
+                })
+            else:
+                aptos_cc = ", ".join(c["apto"] for c in cc_cands[:5])
+                nota_ambigua_dueno = f"CC_NIT {cc_val} ({cc_donde}) tiene varios aptos ({aptos_cc}) — elegir apto"
+
+        # CANAL 3: Referencia 1 / Referencia 2 / REFER / APTO explícito
+        u_ref_hit = None
+        conf_ref_hit = 0
+        det_ref_hit = ""
+
+        # 3a. Ref1 y Ref2 directas contra REFER / APTO / cod_edificio+APTO
+        for toks_src, etiq_src in ((toks_ref1, "Ref1"), (toks_ref2, "Ref2"), (toks_ref_all, "Referencia")):
+            for rt in toks_src:
+                rt_up = rt.upper()
+                rt_norm = rt_up.zfill(4) if rt_up.isdigit() else rt_up
+                # Evitar confundir el código del edificio o un año con un apartamento
+                if rt_up.isdigit() and (rt_up == cod_edificio or (len(rt_up) == 4 and 2018 <= int(rt_up) <= 2035)):
                     continue
-                cand_norm = ref_tok.zfill(4) if ref_tok.isdigit() else ref_tok
-                if cand_norm in map_apto_directo:
-                    unidad_match = map_apto_directo[cand_norm]
-                    confianza = 96
-                    criterio = f"Referencia bancaria directa ({unidad_match['apto']})"
+                if rt_norm in map_refer and len(map_refer[rt_norm]) == 1:
+                    u_ref_hit = map_refer[rt_norm][0]
+                    conf_ref_hit = 96
+                    det_ref_hit = f"{etiq_src} directa ({u_ref_hit['apto']})"
                     break
-                if ref_tok in map_apto_directo:
-                    unidad_match = map_apto_directo[ref_tok]
-                    confianza = 96
-                    criterio = f"Referencia bancaria directa ({unidad_match['apto']})"
+                if rt_norm in map_apto_directo:
+                    u_ref_hit = map_apto_directo[rt_norm]
+                    conf_ref_hit = 96
+                    det_ref_hit = f"{etiq_src} directa ({u_ref_hit['apto']})"
                     break
+                if rt_up in map_apto_directo:
+                    u_ref_hit = map_apto_directo[rt_up]
+                    conf_ref_hit = 96
+                    det_ref_hit = f"{etiq_src} directa ({u_ref_hit['apto']})"
+                    break
+            if u_ref_hit:
+                break
 
-        if not unidad_match:
-            explicitos, sueltos = extraer_posibles_aptos(texto)
-            for p in explicitos:
+        # 3b. Apto explícito en texto (APTO 0307, AP0307, 49010307, #307)
+        if not u_ref_hit:
+            for p in explicitos_txt:
                 p_norm = p.zfill(4) if p.isdigit() else p
                 if p_norm in map_apto_directo:
-                    unidad_match = map_apto_directo[p_norm]
-                    confianza = 95
-                    criterio = f"Inmueble explícito en texto ({unidad_match['apto']})"
+                    u_ref_hit = map_apto_directo[p_norm]
+                    conf_ref_hit = 95
+                    det_ref_hit = f"Inmueble explícito ({u_ref_hit['apto']})"
                     break
                 if p in map_apto_directo:
-                    unidad_match = map_apto_directo[p]
-                    confianza = 95
-                    criterio = f"Inmueble explícito en texto ({unidad_match['apto']})"
+                    u_ref_hit = map_apto_directo[p]
+                    conf_ref_hit = 95
+                    det_ref_hit = f"Inmueble explícito ({u_ref_hit['apto']})"
                     break
 
-            if not unidad_match:
-                for p in sueltos:
-                    p_norm = p.zfill(4) if p.isdigit() else p
-                    if p_norm in map_apto_directo:
-                        unidad_match = map_apto_directo[p_norm]
-                        confianza = 90
-                        criterio = f"Número de Apto detectado ({unidad_match['apto']})"
-                        break
-                    if p in map_apto_directo:
-                        unidad_match = map_apto_directo[p]
-                        confianza = 90
-                        criterio = f"Número de Apto detectado ({unidad_match['apto']})"
-                        break
+        # 3c. Número suelto limpio en texto (solo si no hubo explícito ni ref directa)
+        if not u_ref_hit:
+            for p in sueltos_txt:
+                p_norm = p.zfill(4) if p.isdigit() else p
+                if p_norm in map_apto_directo:
+                    u_ref_hit = map_apto_directo[p_norm]
+                    # Si el valor además coincide con el apto, confianza alta (90); si no, 82 para verificación
+                    conf_ref_hit = 90 if _valor_coincide_unidad(valor, u_ref_hit) else 82
+                    det_ref_hit = f"Número detectado en descripción ({u_ref_hit['apto']})"
+                    break
 
-        # 4. Búsqueda por Nombre de Propietario (sin tildes, palabras completas)
-        if not unidad_match:
-            tokens_tx = set(re.findall(r"[A-Z0-9]{3,}", texto))
-            mejores_candidatos = []
-            for item in map_nombres:
-                matches_w = [w for w in item["palabras"] if w in tokens_tx]
-                coinc = len(matches_w)
-                if coinc >= 2:
-                    mejores_candidatos.append((coinc, True, item["unidad"], item["nombre_completo"]))
-                elif coinc == 1 and len(matches_w[0]) >= 4 and freq_palabras.get(matches_w[0], 99) == 1:
-                    # Apellido/nombre único en todo el edificio
-                    mejores_candidatos.append((1, False, item["unidad"], item["nombre_completo"]))
+        if u_ref_hit:
+            senales.append({
+                "canal": "ref_apto",
+                "unidad": u_ref_hit,
+                "confianza": conf_ref_hit,
+                "detalle": det_ref_hit,
+            })
 
-            if mejores_candidatos:
-                mejores_candidatos.sort(key=lambda x: (x[1], x[0]), reverse=True)
-                top = mejores_candidatos[0]
-                if top[0] >= 2:
-                    unidad_match = top[2]
-                    confianza = 90
-                    criterio = f"Nombre Propietario ({top[3]})"
+        # CANAL 4: Nombre del Propietario (NOM) o Inquilino (NOMINQ) en Desc + Ref1 + Ref2
+        tokens_tx = set(re.findall(r"[A-Z0-9]{3,}", texto))
+        mejores_nom: List[Tuple[int, int, Dict[str, Any], str, str]] = []
+        for item in map_nombres:
+            matches_w = [w for w in item["palabras"] if w in tokens_tx]
+            coinc = len(matches_w)
+            if coinc >= 2:
+                # Ponderar palabras más largas/raras
+                peso = sum(2 if freq_palabras.get(w, 99) == 1 else 1 for w in matches_w)
+                mejores_nom.append((coinc, peso, item["unidad"], item["nombre_completo"], item["origen"]))
+            elif coinc == 1 and len(matches_w[0]) >= 5 and freq_palabras.get(matches_w[0], 99) == 1:
+                mejores_nom.append((1, 2, item["unidad"], item["nombre_completo"], item["origen"]))
+
+        if mejores_nom:
+            mejores_nom.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            top_coinc, top_peso = mejores_nom[0][0], mejores_nom[0][1]
+            # Agrupar todos los empates con el mejor puntaje (por si el mismo propietario tiene 2+ aptos)
+            empatados = []
+            vistos_ap = set()
+            for c_n, p_n, u_n, nom_n, orig_n in mejores_nom:
+                if c_n == top_coinc and p_n == top_peso and u_n["apto"] not in vistos_ap:
+                    vistos_ap.add(u_n["apto"])
+                    empatados.append((u_n, nom_n, orig_n))
+
+            if len(empatados) == 1:
+                u_n, nom_n, orig_n = empatados[0]
+                conf_n = 92 if top_coinc >= 2 else 74
+                senales.append({
+                    "canal": "nombre",
+                    "unidad": u_n,
+                    "confianza": conf_n,
+                    "detalle": f"{orig_n} ({nom_n[:28]})",
+                })
+            else:
+                u_des, nota_des = _desempatar_unidades([e[0] for e in empatados], valor, toks_ref_all, explicitos_txt)
+                if u_des:
+                    orig_n = next((e[2] for e in empatados if e[0]["apto"] == u_des["apto"]), "NOM")
+                    nom_n = next((e[1] for e in empatados if e[0]["apto"] == u_des["apto"]), "")
+                    senales.append({
+                        "canal": "nombre",
+                        "unidad": u_des,
+                        "confianza": 91 if top_coinc >= 2 else 78,
+                        "detalle": f"{orig_n} ({nom_n[:24]}, {nota_des})",
+                    })
+                elif not nota_ambigua_dueno:
+                    aptos_n = ", ".join(e[0]["apto"] for e in empatados[:5])
+                    nota_ambigua_dueno = f"{empatados[0][2]} '{empatados[0][1][:22]}' tiene varios aptos ({aptos_n}) — elegir apto"
+
+        # ----------------------------------------------------------------------
+        # DOBLE CHEQUEO CRUZADO (CONSENSOS vs CONFLICTOS)
+        # ----------------------------------------------------------------------
+        unidad_match = None
+        confianza = 0
+        criterio = nota_ambigua_dueno or "No Identificado"
+        sugerencias: List[str] = []
+
+        if senales:
+            # Agrupar señales por apartamento propuesto
+            por_apto: Dict[str, List[Dict[str, Any]]] = {}
+            for s in senales:
+                ap_k = s["unidad"]["apto"]
+                por_apto.setdefault(ap_k, []).append(s)
+
+            # Ordenar apartamentos candidatos por: (mejor confianza, cantidad de señales que coinciden, valor coincide)
+            ranking = sorted(
+                por_apto.items(),
+                key=lambda kv: (
+                    len(kv[1]) >= 2,
+                    max(x["confianza"] for x in kv[1]),
+                    _valor_coincide_unidad(valor, kv[1][0]["unidad"]),
+                    len(kv[1]),
+                ),
+                reverse=True,
+            )
+
+            top_apto, top_senales = ranking[0]
+            top_conf = max(x["confianza"] for x in top_senales)
+            u_top = top_senales[0]["unidad"]
+
+            # ¿Existe contradicción fuerte con otro apartamento? (ej: Ref1 dice Apto A, CC_NIT/NOM dice Apto B)
+            hay_conflicto = False
+            conflicto_txt = ""
+            if len(ranking) >= 2:
+                seg_apto, seg_senales = ranking[1]
+                seg_conf = max(x["confianza"] for x in seg_senales)
+                if top_conf >= 85 and seg_conf >= 85:
+                    hay_conflicto = True
+                    conflicto_txt = (
+                        f"Conflicto: {top_senales[0]['detalle']} vs {seg_senales[0]['detalle']} — verificar apto"
+                    )
+
+            if hay_conflicto:
+                # Ante contradicción entre 2 señales fuertes, NUNCA asumir a ciegas -> bajar a amarillo para revisión
+                unidad_match = u_top
+                confianza = 58
+                criterio = conflicto_txt
+                sugerencias = [top_apto, ranking[1][0]]
+            else:
+                unidad_match = u_top
+                val_ok = _valor_coincide_unidad(valor, u_top)
+                detalles_unidos = " + ".join(x["detalle"] for x in top_senales)
+                if len(top_senales) >= 2:
+                    confianza = min(100, max(top_conf, 97) + (2 if val_ok else 1))
+                    criterio = f"Verificación múltiple: {detalles_unidos}" + (" + Valor exacto" if val_ok else "")
                 else:
-                    confianza = 72
-                    criterio = f"Coincidencia parcial de nombre ({top[3]})"
-                    sugerencias = [cand[2]["apto"] for cand in mejores_candidatos[:3]]
+                    confianza = min(99, top_conf + (4 if val_ok and top_conf < 95 else 0))
+                    criterio = detalles_unidos + (" + Valor exacto" if val_ok else "")
 
-        # 5. Coincidencia por Valor Exacto (Total Facturado, Cuota Admón o Pago con Descuento)
-        # Regla contable estricta: NUNCA auto-asignar a un apartamento cuando varios inmuebles
-        # comparten la misma cuota/valor, para evitar acumular pagos ajenos en el primer apto.
-        if not unidad_match:
-            unidades_con_valor = []
-            for u in unidades:
-                tot_f = float(u.get("totalFinal", 0.0))
-                adm_f = float(u.get("admon", 0.0))
-                desc_f = float(u.get("valdesc", 0.0))
-                if (
-                    (tot_f > 0 and abs(tot_f - valor) < 1.5)
-                    or (adm_f > 0 and abs(adm_f - valor) < 1.5)
-                    or (tot_f > 0 and desc_f > 0 and abs((tot_f - desc_f) - valor) < 1.5)
-                ):
-                    unidades_con_valor.append(u)
-
+        # ----------------------------------------------------------------------
+        # ÚLTIMO RECURSO: COINCIDENCIA POR VALOR ÚNICO (solo si 0 señales arriba)
+        # ----------------------------------------------------------------------
+        if not unidad_match and not nota_ambigua_dueno:
+            unidades_con_valor = [u for u in unidades if _valor_coincide_unidad(valor, u)]
             if len(unidades_con_valor) == 1:
                 cand_apto = unidades_con_valor[0]["apto"]
                 if cand_apto not in aptos_sugeridos_por_valor:
@@ -1637,7 +1907,7 @@ def conciliar_extracto_con_edificio(
                 criterio = f"Ambiguo: valor coincide con {len(unidades_con_valor)} aptos ({muestra}{extra_txt}) — asignar manualmente"
                 sugerencias = []
 
-        # Semáforo
+        # Semáforo final
         if confianza >= 85 and unidad_match:
             color = "verde"
             count_verde += 1
@@ -1648,13 +1918,19 @@ def conciliar_extracto_con_edificio(
             count_amarillo += 1
             ident_flag = "1" if unidad_match else "N"
             destino = "planilla" if (unidad_match or len(sugerencias) == 1) else "novedad"
+        elif confianza >= 55 and unidad_match:
+            # Conflicto entre 2 señales: mostrar en amarillo pero mandar a novedad hasta confirmar
+            color = "amarillo"
+            count_amarillo += 1
+            ident_flag = "N"
+            destino = "novedad"
         else:
             color = "rojo"
             count_rojo += 1
             ident_flag = "N"
             destino = "novedad"
 
-        apto_asignado = unidad_match["apto"] if unidad_match else (sugerencias[0] if len(sugerencias) == 1 and confianza >= 65 else "")
+        apto_asignado = unidad_match["apto"] if (unidad_match and confianza >= 55) else (sugerencias[0] if len(sugerencias) == 1 and confianza >= 65 else "")
         u_para_mostrar = unidad_match
         if not u_para_mostrar and apto_asignado:
             u_para_mostrar = map_apto_directo.get(apto_asignado) or map_apto_directo.get(apto_asignado.zfill(4))
@@ -1676,7 +1952,9 @@ def conciliar_extracto_con_edificio(
             "mes": tx["mes"],
             "dia": tx["dia"],
             "descripcion": tx["descripcion"],
-            "referencia": tx["referencia"],
+            "referencia": tx.get("referencia", ""),
+            "referencia1": tx.get("referencia1", ""),
+            "referencia2": tx.get("referencia2", ""),
             "valor": valor,
             "valorFmt": tx["valorFmt"],
             "apto": apto_asignado,
@@ -1902,7 +2180,18 @@ def fusionar_y_deduplicar_resultados_multifuente(
                 ref_m = str(m.get("referencia") or "").strip()
                 ref_p = str(p.get("referencia") or "").strip()
                 if ref_p and ref_p.upper() not in ref_m.upper():
-                    m["referencia"] = f"{ref_m} / {ref_p}"[:80] if ref_m else ref_p[:80]
+                    m["referencia"] = f"{ref_m} / {ref_p}"[:100] if ref_m else ref_p[:100]
+
+                # Combinar referencia1 y referencia2 entre Movimientos + Extracto + Convenio
+                r1_m = str(m.get("referencia1") or "").strip()
+                r1_p = str(p.get("referencia1") or "").strip()
+                if r1_p and r1_p.upper() not in r1_m.upper():
+                    m["referencia1"] = f"{r1_m} | {r1_p}"[:80] if r1_m else r1_p[:80]
+
+                r2_m = str(m.get("referencia2") or "").strip()
+                r2_p = str(p.get("referencia2") or "").strip()
+                if r2_p and r2_p.upper() not in r2_m.upper():
+                    m["referencia2"] = f"{r2_m} | {r2_p}"[:80] if r2_m else r2_p[:80]
             else:
                 nuevo = dict(p)
                 nuevo["_fuentes_ids"] = {fid}
@@ -1910,6 +2199,46 @@ def fusionar_y_deduplicar_resultados_multifuente(
                 nuevo["fuentes"] = [fname]
                 nuevo["tipos_fuente"] = [tipo_f]
                 merged.append(nuevo)
+
+    # SEGUNDA PASADA DE VERIFICACIÓN CRUZADA POST-FUSIÓN MULTIFUENTE:
+    # Cuando un pago se unificó entre 2 o 3 archivos (ej: Extracto + Movimientos + Convenio),
+    # ahora tiene descripcion + referencia1 + referencia2 combinadas; volver a cruzarlo
+    # contra MMxxxx (NOM, CC_NIT, NOMINQ, CLAVE, REFER) para confirmar o detectar conflictos.
+    if len(ordenados) > 1 and merged:
+        txs_recheck = [
+            {
+                "fecha": m.get("fecha", ""),
+                "aa": m.get("aa", ""),
+                "mes": m.get("mes", ""),
+                "dia": m.get("dia", ""),
+                "descripcion": m.get("descripcion", ""),
+                "referencia": m.get("referencia", ""),
+                "referencia1": m.get("referencia1", ""),
+                "referencia2": m.get("referencia2", ""),
+                "texto_completo": quitar_tildes(
+                    f"{m.get('descripcion', '')} {m.get('referencia1', '')} {m.get('referencia2', '')} {m.get('referencia', '')}"
+                ),
+                "valor": float(m.get("valor") or 0.0),
+                "valorFmt": m.get("valorFmt", ""),
+            }
+            for m in merged
+        ]
+        recheck = conciliar_extracto_con_edificio(txs_recheck, datos_edificio)
+        recheck_pagos = recheck.get("pagos") or []
+        if len(recheck_pagos) == len(merged):
+            for m, rp in zip(merged, recheck_pagos):
+                if len(m.get("_fuentes_ids") or ()) > 1:
+                    # Promover resultado re-verificado si mejora confianza o detecta conflicto real
+                    if (
+                        int(rp.get("confianza") or 0) > int(m.get("confianza") or 0)
+                        or "Conflicto:" in str(rp.get("criterio") or "")
+                        or "Verificación múltiple:" in str(rp.get("criterio") or "")
+                    ):
+                        for k_up in (
+                            "apto", "bloq", "propietario", "confianza", "color",
+                            "criterio", "sugerencias", "ident", "destino", "imputacion"
+                        ):
+                            m[k_up] = rp.get(k_up)
 
     # Ordenar cronológicamente y limpiar campos internos
     merged.sort(key=lambda x: (str(x.get("fecha") or ""), str(x.get("apto") or "ZZZZ"), float(x.get("valor") or 0)))

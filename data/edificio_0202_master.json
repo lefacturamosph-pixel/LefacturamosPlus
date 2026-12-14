@@ -73,7 +73,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "ATECNO S.A.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0101",
+      "refer": "0101"
     },
     {
       "unidad": "0104",
@@ -131,7 +137,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "SILVIO RESTREPO FERNANDEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0104",
+      "refer": "0102"
     },
     {
       "unidad": "0201",
@@ -189,7 +201,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -3659440.0,
-      "totalPendienteAcumulado": -3659440.0
+      "totalPendienteAcumulado": -3659440.0,
+      "nom": "Maria Fernanda Acevedo A",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0201",
+      "refer": "0201"
     },
     {
       "unidad": "0202",
@@ -247,7 +265,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Proa Sistemas S.A.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0202",
+      "refer": "0202"
     },
     {
       "unidad": "0301",
@@ -305,7 +329,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JAILENE USUGA FRANCO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0301",
+      "refer": "0301"
     },
     {
       "unidad": "0302",
@@ -363,7 +393,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NATALIA GIL",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0302",
+      "refer": "0302"
     },
     {
       "unidad": "0303",
@@ -421,7 +457,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "NATALIA ALVAREZ N.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0303",
+      "refer": "0303"
     },
     {
       "unidad": "0304",
@@ -479,7 +521,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CARLOS QUINCHIA-ANA Ma. ISAZA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0304",
+      "refer": "0304"
     },
     {
       "unidad": "0305",
@@ -537,7 +585,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "YENNY JARAMILLO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0305",
+      "refer": "0305"
     },
     {
       "unidad": "0306",
@@ -595,7 +649,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JHON JAIRO SOLARTE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0306",
+      "refer": "0306"
     },
     {
       "unidad": "0307",
@@ -653,7 +713,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 814100.0,
-      "totalPendienteAcumulado": 814100.0
+      "totalPendienteAcumulado": 814100.0,
+      "nom": "BALKIS RIVERA VILLANUEVA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0307",
+      "refer": "0307"
     },
     {
       "unidad": "0308",
@@ -711,7 +777,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "JAILENE USUGA FRANCO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0308",
+      "refer": "0308"
     },
     {
       "unidad": "0401",
@@ -769,7 +841,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "INVERSIONES MONSERRATE S.A.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0401",
+      "refer": "0401"
     },
     {
       "unidad": "0402",
@@ -827,7 +905,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "CONS.MONSERRATE DE COLOMB.SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "02OF0402",
+      "refer": "0402"
     }
   ],
   "anios": [

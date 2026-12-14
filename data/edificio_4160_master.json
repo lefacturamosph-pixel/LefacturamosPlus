@@ -73,7 +73,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "José Wilmar Muñoz Molina",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "16137972",
+      "clave": "60000201",
+      "refer": "0201"
     },
     {
       "unidad": "0202",
@@ -131,7 +137,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -70.0,
-      "totalPendienteAcumulado": -70.0
+      "totalPendienteAcumulado": -70.0,
+      "nom": "Sandra Milena Pabón Castaño",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "43926624",
+      "clave": "60000202",
+      "refer": "0202"
     },
     {
       "unidad": "0203",
@@ -189,7 +201,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 211690.0,
-      "totalPendienteAcumulado": 211690.0
+      "totalPendienteAcumulado": 211690.0,
+      "nom": "María Margarita Gómez Saldarri",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "60000203",
+      "refer": "0203"
     },
     {
       "unidad": "0301",
@@ -247,7 +265,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -80.0,
-      "totalPendienteAcumulado": -80.0
+      "totalPendienteAcumulado": -80.0,
+      "nom": "José Raúl Pizarro-Isabel Urreg",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "901038106-5",
+      "clave": "60000301",
+      "refer": "0301"
     },
     {
       "unidad": "0302",
@@ -305,7 +329,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Sismay García-Giovanny Franco",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "60000302",
+      "refer": "0302"
     },
     {
       "unidad": "0303",
@@ -363,7 +393,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Conartec S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "60000303",
+      "refer": "0303"
     },
     {
       "unidad": "0401",
@@ -421,7 +457,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "D.A. Jaramillo S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "901038106-5",
+      "clave": "60000401",
+      "refer": "0401"
     },
     {
       "unidad": "0402",
@@ -479,7 +521,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Beatriz Gómez Vásquez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "21701078",
+      "clave": "60000402",
+      "refer": "0402"
     },
     {
       "unidad": "0403",
@@ -537,7 +585,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Beatriz Gómez Vásquez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "21701078",
+      "clave": "60000403",
+      "refer": "0403"
     },
     {
       "unidad": "0501",
@@ -595,7 +649,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 217100.0,
-      "totalPendienteAcumulado": 217100.0
+      "totalPendienteAcumulado": 217100.0,
+      "nom": "Yorley Castañeda-Katherin Luja",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "10033352",
+      "clave": "60000501",
+      "refer": "0501"
     },
     {
       "unidad": "0502",
@@ -653,7 +713,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "John Mario Zuluaga Aristizabal",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "8175554",
+      "clave": "60000502",
+      "refer": "0502"
     },
     {
       "unidad": "0503",
@@ -711,7 +777,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Margarita González Mejía",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "24434241",
+      "clave": "60000503",
+      "refer": "0503"
     },
     {
       "unidad": "0601",
@@ -769,7 +841,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Ana Angélica Vélez de Escobar",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "98537808",
+      "clave": "60000601",
+      "refer": "0601"
     },
     {
       "unidad": "0602",
@@ -827,7 +905,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Jamer Augusto Vásquez Cardona",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1058816084",
+      "clave": "60000602",
+      "refer": "0602"
     },
     {
       "unidad": "0603",
@@ -885,7 +969,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Robin Morales",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1115074961",
+      "clave": "60000603",
+      "refer": "0603"
     },
     {
       "unidad": "0701",
@@ -943,7 +1033,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Misael Arnulfo Pinto Guerrero",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "60000701",
+      "refer": "0701"
     },
     {
       "unidad": "0702",
@@ -1001,7 +1097,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Conartec S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "60000702",
+      "refer": "0702"
     },
     {
       "unidad": "0703",
@@ -1059,7 +1161,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Luis Angel González Zuluaga",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1037613558",
+      "clave": "60000703",
+      "refer": "0703"
     },
     {
       "unidad": "0801",
@@ -1117,7 +1225,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 217370.0,
-      "totalPendienteAcumulado": 217370.0
+      "totalPendienteAcumulado": 217370.0,
+      "nom": "Cristian Alejandro Meneses Can",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1039454741",
+      "clave": "60000801",
+      "refer": "0801"
     },
     {
       "unidad": "0802",
@@ -1175,7 +1289,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": -30.0,
-      "totalPendienteAcumulado": -30.0
+      "totalPendienteAcumulado": -30.0,
+      "nom": "Nelly del Rosario Sierra Gallo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "60000802",
+      "refer": "0802"
     },
     {
       "unidad": "0803",
@@ -1233,7 +1353,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Julián Andrés González Zuluaga",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "98671345",
+      "clave": "60000803",
+      "refer": "0803"
     },
     {
       "unidad": "0901",
@@ -1291,7 +1417,13 @@
       "estado": "En Mora",
       "tipo": "APTO",
       "saldoPendienteNum": 2.0,
-      "totalPendienteAcumulado": 2.0
+      "totalPendienteAcumulado": 2.0,
+      "nom": "Sandra Milena Arango Parra",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "1088239140",
+      "clave": "60000901",
+      "refer": "0901"
     },
     {
       "unidad": "0902",
@@ -1349,7 +1481,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Daniela Arango-Duban Toro",
+      "nominq": "John Mario Zuluaga Aristizabal",
+      "inquilino": "John Mario Zuluaga Aristizabal",
+      "cc_nit": "1017177769",
+      "clave": "60000902",
+      "refer": "0902"
     },
     {
       "unidad": "0903",
@@ -1407,7 +1545,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Conartec S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "60000903",
+      "refer": "0903"
     },
     {
       "unidad": "LC01",
@@ -1465,7 +1609,13 @@
       "estado": "Al Día",
       "tipo": "APTO",
       "saldoPendienteNum": 0.0,
-      "totalPendienteAcumulado": 0.0
+      "totalPendienteAcumulado": 0.0,
+      "nom": "Conartec",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900456409-0",
+      "clave": "6000LC01",
+      "refer": "LC01"
     }
   ],
   "anios": [

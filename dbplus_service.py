@@ -212,8 +212,12 @@ def obtener_datos_dbplus_edificio(codigo: str) -> Optional[Dict[str, Any]]:
         if not apto:
             continue
         bloq = str(m.get('BLOQ', 'AP')).strip()
-        prop = str(m.get('NOM', '')).strip() or f"Propietario Apto {apto}"
+        nom_raw = str(m.get('NOM', '')).strip()
+        nominq_raw = str(m.get('NOMINQ', '')).strip()
+        prop = nom_raw or f"Propietario Apto {apto}"
         cc = str(m.get('CC_NIT', '')).strip()
+        clave_mm = str(m.get('CLAVE', '')).strip()
+        refer_mm = str(m.get('REFER', '')).strip()
         email = str(m.get('EMAIL', '')).strip()
         tel = str(m.get('TEL') or m.get('BEP_CEL') or '').strip()
         if tel == '0': tel = ''
@@ -258,7 +262,13 @@ def obtener_datos_dbplus_edificio(codigo: str) -> Optional[Dict[str, Any]]:
             "bloque": bloq,
             "bloq": bloq,
             "propietario": prop,
+            "nom": nom_raw,
+            "nominq": nominq_raw,
+            "inquilino": nominq_raw,
             "cc": cc,
+            "cc_nit": cc,
+            "clave": clave_mm,
+            "refer": refer_mm,
             "email": email,
             "telefono": tel,
             "coefNum": round(raw_c, 3),

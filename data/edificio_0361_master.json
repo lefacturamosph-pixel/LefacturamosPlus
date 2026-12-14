@@ -71,7 +71,13 @@
       "totalPagar": "$64.487.231",
       "totalFinal": 64487231.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "RICARDO ANDRES DIOSA OSORIO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000101",
+      "refer": "0101"
     },
     {
       "unidad": "0102",
@@ -127,7 +133,13 @@
       "totalPagar": "$934.100",
       "totalFinal": 934100.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "EREIDA RUIZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000102",
+      "refer": "0102"
     },
     {
       "unidad": "0201",
@@ -183,7 +195,13 @@
       "totalPagar": "$894.961",
       "totalFinal": 894961.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "RAFAEL SALAZAR",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000201",
+      "refer": "0201"
     },
     {
       "unidad": "0202",
@@ -239,7 +257,13 @@
       "totalPagar": "$1.145.960",
       "totalFinal": 1145960.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "CONSUELO CALLE",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000202",
+      "refer": "0202"
     },
     {
       "unidad": "0301",
@@ -295,7 +319,13 @@
       "totalPagar": "$901.572",
       "totalFinal": 901572.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "FRANCISCO ACEVEDO",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000301",
+      "refer": "0301"
     },
     {
       "unidad": "0302",
@@ -351,7 +381,13 @@
       "totalPagar": "$902.052",
       "totalFinal": 902052.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "FEDERICO GARCES OCHOA        Y",
+      "nominq": "ELENA ZAPATA",
+      "inquilino": "ELENA ZAPATA",
+      "cc_nit": "",
+      "clave": "61000302",
+      "refer": "0302"
     },
     {
       "unidad": "0401",
@@ -407,7 +443,13 @@
       "totalPagar": "$1.487.895",
       "totalFinal": 1487895.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "LUZ ELENA VELASQUEZ",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000401",
+      "refer": "0401"
     },
     {
       "unidad": "0402",
@@ -463,7 +505,13 @@
       "totalPagar": "$940.260",
       "totalFinal": 940260.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "CELIA GALVIS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000402",
+      "refer": "0402"
     },
     {
       "unidad": "0501",
@@ -519,7 +567,13 @@
       "totalPagar": "$930.550",
       "totalFinal": 930550.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "INVERSIONES DUQUE BOTERO S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000501",
+      "refer": "0501"
     },
     {
       "unidad": "0502",
@@ -575,7 +629,13 @@
       "totalPagar": "$1.010.074",
       "totalFinal": 1010074.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "JORGE ESTRADA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000502",
+      "refer": "0502"
     },
     {
       "unidad": "0601",
@@ -631,7 +691,13 @@
       "totalPagar": "$1.164.943",
       "totalFinal": 1164943.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "FEDERICO GARCES OCHOA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000601",
+      "refer": "0601"
     },
     {
       "unidad": "0602",
@@ -687,7 +753,13 @@
       "totalPagar": "$1.136.142",
       "totalFinal": 1136142.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "ANGELICA ROMAN PARRA",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "61000602",
+      "refer": "0602"
     }
   ],
   "anios": [

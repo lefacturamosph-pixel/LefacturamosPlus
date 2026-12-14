@@ -72,7 +72,13 @@
       "totalPagar": "$792.940",
       "totalFinal": 792940.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "María José Fernández Ceballos",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0102",
+      "refer": "0102"
     },
     {
       "unidad": "0103",
@@ -128,7 +134,13 @@
       "totalPagar": "$19.779.640",
       "totalFinal": 19779640.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Frontiere SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0103",
+      "refer": "0103"
     },
     {
       "unidad": "0104",
@@ -184,7 +196,13 @@
       "totalPagar": "$1.522.940",
       "totalFinal": 1522940.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Malena Realty SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0104",
+      "refer": "0104"
     },
     {
       "unidad": "0105",
@@ -240,7 +258,13 @@
       "totalPagar": "$850.880",
       "totalFinal": 850880.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Valentina Martínez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0105",
+      "refer": "0105"
     },
     {
       "unidad": "0106",
@@ -296,7 +320,13 @@
       "totalPagar": "$4.796.050",
       "totalFinal": 4796050.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Antonio Mesa",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0106",
+      "refer": "0106"
     },
     {
       "unidad": "0108",
@@ -352,7 +382,13 @@
       "totalPagar": "$633.920",
       "totalFinal": 633920.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Correa & Asociados SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "9000142557",
+      "clave": "59AP0108",
+      "refer": "0108"
     },
     {
       "unidad": "0109",
@@ -408,7 +444,13 @@
       "totalPagar": "$247.760",
       "totalFinal": 247760.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ana Lucía Moreno Cano",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0109",
+      "refer": "0109"
     },
     {
       "unidad": "0110",
@@ -464,7 +506,13 @@
       "totalPagar": "$337.770",
       "totalFinal": 337770.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ana Lucía Moreno Cano",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0110",
+      "refer": "0110"
     },
     {
       "unidad": "0202",
@@ -520,7 +568,13 @@
       "totalPagar": "$354.740",
       "totalFinal": 354740.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Rodrigo Tamayo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0202",
+      "refer": "0202"
     },
     {
       "unidad": "0204",
@@ -576,7 +630,13 @@
       "totalPagar": "$330.040",
       "totalFinal": 330040.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Andrés Eduardo Villa Gómez",
+      "nominq": "Magnolia Gómez Bermudez",
+      "inquilino": "Magnolia Gómez Bermudez",
+      "cc_nit": "",
+      "clave": "59AP0204",
+      "refer": "0204"
     },
     {
       "unidad": "0205",
@@ -632,7 +692,13 @@
       "totalPagar": "$356.410",
       "totalFinal": 356410.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Margarita Cardona Albor",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0205",
+      "refer": "0205"
     },
     {
       "unidad": "0206",
@@ -688,7 +754,13 @@
       "totalPagar": "$775.440",
       "totalFinal": 775440.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jairo Andrés Vélez Álvarez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0206",
+      "refer": "0206"
     },
     {
       "unidad": "0207",
@@ -744,7 +816,13 @@
       "totalPagar": "$325.700",
       "totalFinal": 325700.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "José Álvarez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0207",
+      "refer": "0207"
     },
     {
       "unidad": "0208",
@@ -800,7 +878,13 @@
       "totalPagar": "$3.853.370",
       "totalFinal": 3853370.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Martín Briceño",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0208",
+      "refer": "0208"
     },
     {
       "unidad": "0209",
@@ -856,7 +940,13 @@
       "totalPagar": "$1.034.590",
       "totalFinal": 1034590.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "María Angélica Bejarano Vargas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0209",
+      "refer": "0209"
     },
     {
       "unidad": "0210",
@@ -912,7 +1002,13 @@
       "totalPagar": "$334.400",
       "totalFinal": 334400.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "María Paulina Echeverri Osorio",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0210",
+      "refer": "0210"
     },
     {
       "unidad": "0301",
@@ -968,7 +1064,13 @@
       "totalPagar": "$339.260",
       "totalFinal": 339260.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jaime Enrique Ruiz Suárez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0301",
+      "refer": "0301"
     },
     {
       "unidad": "0302",
@@ -1024,7 +1126,13 @@
       "totalPagar": "$640.440",
       "totalFinal": 640440.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luz Virginia Rodríguez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0302",
+      "refer": "0302"
     },
     {
       "unidad": "0304",
@@ -1080,7 +1188,13 @@
       "totalPagar": "$232.780",
       "totalFinal": 232780.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Kayena SAS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "901837127-8",
+      "clave": "59AP0304",
+      "refer": "0304"
     },
     {
       "unidad": "0305",
@@ -1136,7 +1250,13 @@
       "totalPagar": "$320.970",
       "totalFinal": 320970.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Lina María Gómez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0305",
+      "refer": "0305"
     },
     {
       "unidad": "0306",
@@ -1192,7 +1312,13 @@
       "totalPagar": "$320.980",
       "totalFinal": 320980.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "William Roney",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0306",
+      "refer": "0306"
     },
     {
       "unidad": "0307",
@@ -1248,7 +1374,13 @@
       "totalPagar": "$337.740",
       "totalFinal": 337740.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "David Valderrama",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0307",
+      "refer": "0307"
     },
     {
       "unidad": "0308",
@@ -1304,7 +1436,13 @@
       "totalPagar": "$657.200",
       "totalFinal": 657200.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Valentina Martínez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0308",
+      "refer": "0308"
     },
     {
       "unidad": "0309",
@@ -1360,7 +1498,13 @@
       "totalPagar": "$325.210",
       "totalFinal": 325210.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Margarita Castrillón",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0309",
+      "refer": "0309"
     },
     {
       "unidad": "0310",
@@ -1416,7 +1560,13 @@
       "totalPagar": "$229.080",
       "totalFinal": 229080.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "María Cristina Cardona",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0310",
+      "refer": "0310"
     },
     {
       "unidad": "0401",
@@ -1472,7 +1622,13 @@
       "totalPagar": "$207.710",
       "totalFinal": 207710.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Hilda Stella Becerra",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0401",
+      "refer": "0401"
     },
     {
       "unidad": "0402",
@@ -1528,7 +1684,13 @@
       "totalPagar": "$343.910",
       "totalFinal": 343910.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauro Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0402",
+      "refer": "0402"
     },
     {
       "unidad": "0404",
@@ -1584,7 +1746,13 @@
       "totalPagar": "$153.570",
       "totalFinal": 153570.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Roeli Alajandro Usuga",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0404",
+      "refer": "0404"
     },
     {
       "unidad": "0405",
@@ -1640,7 +1808,13 @@
       "totalPagar": "$316.880",
       "totalFinal": 316880.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Wilson Ramírez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0405",
+      "refer": "0405"
     },
     {
       "unidad": "0406",
@@ -1696,7 +1870,13 @@
       "totalPagar": "$316.890",
       "totalFinal": 316890.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauro Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0406",
+      "refer": "0406"
     },
     {
       "unidad": "0407",
@@ -1752,7 +1932,13 @@
       "totalPagar": "$350.270",
       "totalFinal": 350270.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Marcela Restrepo Chalarca",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0407",
+      "refer": "0407"
     },
     {
       "unidad": "0408",
@@ -1808,7 +1994,13 @@
       "totalPagar": "$648.700",
       "totalFinal": 648700.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jorge Eduardo Montoya",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0408",
+      "refer": "0408"
     },
     {
       "unidad": "0409",
@@ -1864,7 +2056,13 @@
       "totalPagar": "$364.730",
       "totalFinal": 364730.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Camilo Bustamante",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0409",
+      "refer": "0409"
     },
     {
       "unidad": "0410",
@@ -1920,7 +2118,13 @@
       "totalPagar": "$-472.050",
       "totalFinal": -472050.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "JORGE GRANADOS",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0410",
+      "refer": "0410"
     },
     {
       "unidad": "0501",
@@ -1976,7 +2180,13 @@
       "totalPagar": "$316.900",
       "totalFinal": 316900.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ricardo Yepes",
+      "nominq": "Laura María Yepes",
+      "inquilino": "Laura María Yepes",
+      "cc_nit": "",
+      "clave": "59AP0501",
+      "refer": "0501"
     },
     {
       "unidad": "0502",
@@ -2032,7 +2242,13 @@
       "totalPagar": "$667.320",
       "totalFinal": 667320.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Diana Bohorquez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0502",
+      "refer": "0502"
     },
     {
       "unidad": "0504",
@@ -2088,7 +2304,13 @@
       "totalPagar": "$344.250",
       "totalFinal": 344250.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Ricardo Álvarez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0504",
+      "refer": "0504"
     },
     {
       "unidad": "0505",
@@ -2144,7 +2366,13 @@
       "totalPagar": "$317.000",
       "totalFinal": 317000.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauro Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0505",
+      "refer": "0505"
     },
     {
       "unidad": "0506",
@@ -2200,7 +2428,13 @@
       "totalPagar": "$323.810",
       "totalFinal": 323810.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ruth María Álvarez Rivera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0506",
+      "refer": "0506"
     },
     {
       "unidad": "0507",
@@ -2256,7 +2490,13 @@
       "totalPagar": "$628.070",
       "totalFinal": 628070.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sebastián González",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0507",
+      "refer": "0507"
     },
     {
       "unidad": "0508",
@@ -2312,7 +2552,13 @@
       "totalPagar": "$-568.700",
       "totalFinal": -568700.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "William Roney",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "CE 7683509",
+      "clave": "59AP0508",
+      "refer": "0508"
     },
     {
       "unidad": "0509",
@@ -2368,7 +2614,13 @@
       "totalPagar": "$325.220",
       "totalFinal": 325220.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sebastián Aguiar-Yesenia Loaiz",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0509",
+      "refer": "0509"
     },
     {
       "unidad": "0510",
@@ -2424,7 +2676,13 @@
       "totalPagar": "$367.030",
       "totalFinal": 367030.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ana María Ceballos",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0510",
+      "refer": "0510"
     },
     {
       "unidad": "0601",
@@ -2480,7 +2738,13 @@
       "totalPagar": "$1.743.590",
       "totalFinal": 1743590.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juanita Tabares",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0601",
+      "refer": "0601"
     },
     {
       "unidad": "0602",
@@ -2536,7 +2800,13 @@
       "totalPagar": "$337.760",
       "totalFinal": 337760.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Carlos Escobar",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0602",
+      "refer": "0602"
     },
     {
       "unidad": "0604",
@@ -2592,7 +2862,13 @@
       "totalPagar": "$337.780",
       "totalFinal": 337780.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Margarita Cardona-Nicolas Sern",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0604",
+      "refer": "0604"
     },
     {
       "unidad": "0605",
@@ -2648,7 +2924,13 @@
       "totalPagar": "$325.230",
       "totalFinal": 325230.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauro Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0605",
+      "refer": "0605"
     },
     {
       "unidad": "0606",
@@ -2704,7 +2986,13 @@
       "totalPagar": "$224.950",
       "totalFinal": 224950.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mónica Peñuela-Lina Ma Peñuela",
+      "nominq": "Carolina Peñuela",
+      "inquilino": "Carolina Peñuela",
+      "cc_nit": "",
+      "clave": "59AP0606",
+      "refer": "0606"
     },
     {
       "unidad": "0607",
@@ -2760,7 +3048,13 @@
       "totalPagar": "$341.950",
       "totalFinal": 341950.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Walter René Carrillo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0607",
+      "refer": "0607"
     },
     {
       "unidad": "0608",
@@ -2816,7 +3110,13 @@
       "totalPagar": "$546.350",
       "totalFinal": 546350.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "José Hernando Ruiz",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0608",
+      "refer": "0608"
     },
     {
       "unidad": "0609",
@@ -2872,7 +3172,13 @@
       "totalPagar": "$325.260",
       "totalFinal": 325260.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Hernán Darío Escobar",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0609",
+      "refer": "0609"
     },
     {
       "unidad": "0610",
@@ -2928,7 +3234,13 @@
       "totalPagar": "$717.940",
       "totalFinal": 717940.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Carlos Tabares",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0610",
+      "refer": "0610"
     },
     {
       "unidad": "0701",
@@ -2984,7 +3296,13 @@
       "totalPagar": "$224.990",
       "totalFinal": 224990.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Dora Isabel Cadavid Gómez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "900350327-9",
+      "clave": "59AP0701",
+      "refer": "0701"
     },
     {
       "unidad": "0702",
@@ -3040,7 +3358,13 @@
       "totalPagar": "$317.020",
       "totalFinal": 317020.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Tomás Cabrera-Agustín Cabrera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0702",
+      "refer": "0702"
     },
     {
       "unidad": "0704",
@@ -3096,7 +3420,13 @@
       "totalPagar": "$322.000",
       "totalFinal": 322000.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Santiago Trujillo Uribe",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0704",
+      "refer": "0704"
     },
     {
       "unidad": "7040",
@@ -3152,7 +3482,13 @@
       "totalPagar": "$-44.769",
       "totalFinal": -44769.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Guillermo Ruiz Garcia",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59U97040",
+      "refer": "97040"
     },
     {
       "unidad": "0705",
@@ -3208,7 +3544,13 @@
       "totalPagar": "$220.630",
       "totalFinal": 220630.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Guillermo Alzate",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0705",
+      "refer": "0705"
     },
     {
       "unidad": "0706",
@@ -3264,7 +3606,13 @@
       "totalPagar": "$317.030",
       "totalFinal": 317030.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "María Cristina Urquijo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0706",
+      "refer": "0706"
     },
     {
       "unidad": "0707",
@@ -3320,7 +3668,13 @@
       "totalPagar": "$329.280",
       "totalFinal": 329280.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Laura Camila Bejarano Vargas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0707",
+      "refer": "0707"
     },
     {
       "unidad": "0708",
@@ -3376,7 +3730,13 @@
       "totalPagar": "$5.212.150",
       "totalFinal": 5212150.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Raúl Valencia",
+      "nominq": "Olga Lucia Giraldo Valencia",
+      "inquilino": "Olga Lucia Giraldo Valencia",
+      "cc_nit": "",
+      "clave": "59AP0708",
+      "refer": "0708"
     },
     {
       "unidad": "0709",
@@ -3432,7 +3792,13 @@
       "totalPagar": "$-761.017",
       "totalFinal": -761017.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ana María Martínez Simancas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0709",
+      "refer": "0709"
     },
     {
       "unidad": "0710",
@@ -3488,7 +3854,13 @@
       "totalPagar": "$329.300",
       "totalFinal": 329300.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Miryam Adiela Pedroza",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0710",
+      "refer": "0710"
     },
     {
       "unidad": "0801",
@@ -3544,7 +3916,13 @@
       "totalPagar": "$321.020",
       "totalFinal": 321020.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauricio Navas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0801",
+      "refer": "0801"
     },
     {
       "unidad": "0802",
@@ -3600,7 +3978,13 @@
       "totalPagar": "$212.480",
       "totalFinal": 212480.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Yinireth Cortes",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0802",
+      "refer": "0802"
     },
     {
       "unidad": "0804",
@@ -3656,7 +4040,13 @@
       "totalPagar": "$1.706.400",
       "totalFinal": 1706400.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Blanca Cecilia Pineda",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0804",
+      "refer": "0804"
     },
     {
       "unidad": "0805",
@@ -3712,7 +4102,13 @@
       "totalPagar": "$1.426.570",
       "totalFinal": 1426570.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Natalia Serna",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0805",
+      "refer": "0805"
     },
     {
       "unidad": "0806",
@@ -3768,7 +4164,13 @@
       "totalPagar": "$999.620",
       "totalFinal": 999620.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Herrera-Ayda Cifuentes",
+      "nominq": "Jairo Herrera",
+      "inquilino": "Jairo Herrera",
+      "cc_nit": "",
+      "clave": "59AP0806",
+      "refer": "0806"
     },
     {
       "unidad": "0807",
@@ -3824,7 +4226,13 @@
       "totalPagar": "$346.060",
       "totalFinal": 346060.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luisa F. Martínez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0807",
+      "refer": "0807"
     },
     {
       "unidad": "0808",
@@ -3880,7 +4288,13 @@
       "totalPagar": "$-330.950",
       "totalFinal": -330950.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Gregory Thomas de Rosso",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0808",
+      "refer": "0808"
     },
     {
       "unidad": "0809",
@@ -3936,7 +4350,13 @@
       "totalPagar": "$338.950",
       "totalFinal": 338950.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Rosa Isabel Correa",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0809",
+      "refer": "0809"
     },
     {
       "unidad": "0810",
@@ -3992,7 +4412,13 @@
       "totalPagar": "$321.040",
       "totalFinal": 321040.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Diana Cristina Zapata Zuluaga",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0810",
+      "refer": "0810"
     },
     {
       "unidad": "0901",
@@ -4048,7 +4474,13 @@
       "totalPagar": "$329.320",
       "totalFinal": 329320.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Elvia Lucía Otalvaro",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0901",
+      "refer": "0901"
     },
     {
       "unidad": "0902",
@@ -4104,7 +4536,13 @@
       "totalPagar": "$321.050",
       "totalFinal": 321050.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luz Amparo Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0902",
+      "refer": "0902"
     },
     {
       "unidad": "0904",
@@ -4160,7 +4598,13 @@
       "totalPagar": "$358.590",
       "totalFinal": 358590.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "José Manuel Gómez Jaramillo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0904",
+      "refer": "0904"
     },
     {
       "unidad": "0905",
@@ -4216,7 +4660,13 @@
       "totalPagar": "$335.820",
       "totalFinal": 335820.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Elena Vásquez Lopera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0905",
+      "refer": "0905"
     },
     {
       "unidad": "0906",
@@ -4272,7 +4722,13 @@
       "totalPagar": "$317.050",
       "totalFinal": 317050.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mirtha Yolanda Sierra Meza",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0906",
+      "refer": "0906"
     },
     {
       "unidad": "0907",
@@ -4328,7 +4784,13 @@
       "totalPagar": "$233.040",
       "totalFinal": 233040.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Miguel Fernando Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0907",
+      "refer": "0907"
     },
     {
       "unidad": "0908",
@@ -4384,7 +4846,13 @@
       "totalPagar": "$346.070",
       "totalFinal": 346070.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juliana Andrea Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0908",
+      "refer": "0908"
     },
     {
       "unidad": "0909",
@@ -4440,7 +4908,13 @@
       "totalPagar": "$345.300",
       "totalFinal": 345300.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juliana Andrea Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0909",
+      "refer": "0909"
     },
     {
       "unidad": "0910",
@@ -4496,7 +4970,13 @@
       "totalPagar": "$325.280",
       "totalFinal": 325280.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Isabel Cristina Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP0910",
+      "refer": "0910"
     },
     {
       "unidad": "1001",
@@ -4552,7 +5032,13 @@
       "totalPagar": "$354.370",
       "totalFinal": 354370.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Eripson Fernández",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1001",
+      "refer": "1001"
     },
     {
       "unidad": "1002",
@@ -4608,7 +5094,13 @@
       "totalPagar": "$317.080",
       "totalFinal": 317080.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Adriana Arcila",
+      "nominq": "Luz Victoria Arcila",
+      "inquilino": "Luz Victoria Arcila",
+      "cc_nit": "",
+      "clave": "59AP1002",
+      "refer": "1002"
     },
     {
       "unidad": "1004",
@@ -4664,7 +5156,13 @@
       "totalPagar": "$1.958.045",
       "totalFinal": 1958045.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sebastián Rivera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1004",
+      "refer": "1004"
     },
     {
       "unidad": "1005",
@@ -4720,7 +5218,13 @@
       "totalPagar": "$329.330",
       "totalFinal": 329330.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Wilmer Arbey Aristizabal Giral",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1005",
+      "refer": "1005"
     },
     {
       "unidad": "1006",
@@ -4776,7 +5280,13 @@
       "totalPagar": "$319.980",
       "totalFinal": 319980.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ana Milena Bula",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1006",
+      "refer": "1006"
     },
     {
       "unidad": "1007",
@@ -4832,7 +5342,13 @@
       "totalPagar": "$3.230.120",
       "totalFinal": 3230120.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan E. Caicedo Castro",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1007",
+      "refer": "1007"
     },
     {
       "unidad": "1008",
@@ -4888,7 +5404,13 @@
       "totalPagar": "$312.650",
       "totalFinal": 312650.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Maximiliano Pérez",
+      "nominq": "Mónica Betancur",
+      "inquilino": "Mónica Betancur",
+      "cc_nit": "",
+      "clave": "59AP1008",
+      "refer": "1008"
     },
     {
       "unidad": "1009",
@@ -4944,7 +5466,13 @@
       "totalPagar": "$329.340",
       "totalFinal": 329340.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sandra Magali Oyuela Vargas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1009",
+      "refer": "1009"
     },
     {
       "unidad": "1010",
@@ -5000,7 +5528,13 @@
       "totalPagar": "$-363.700",
       "totalFinal": -363700.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "LIPA S.A.S.",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "901605887",
+      "clave": "59AP1010",
+      "refer": "1010"
     },
     {
       "unidad": "1101",
@@ -5056,7 +5590,13 @@
       "totalPagar": "$329.270",
       "totalFinal": 329270.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Adriana Ibarra",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1101",
+      "refer": "1101"
     },
     {
       "unidad": "1102",
@@ -5112,7 +5652,13 @@
       "totalPagar": "$329.360",
       "totalFinal": 329360.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Julio González-Andrea Vélez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1102",
+      "refer": "1102"
     },
     {
       "unidad": "1104",
@@ -5168,7 +5714,13 @@
       "totalPagar": "$1.672.760",
       "totalFinal": 1672760.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Fredy Darío Caicedo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1104",
+      "refer": "1104"
     },
     {
       "unidad": "1105",
@@ -5224,7 +5776,13 @@
       "totalPagar": "$344.260",
       "totalFinal": 344260.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Carlos Salazar",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1105",
+      "refer": "1105"
     },
     {
       "unidad": "1106",
@@ -5280,7 +5838,13 @@
       "totalPagar": "$339.130",
       "totalFinal": 339130.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauricio García-Germán Casas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1106",
+      "refer": "1106"
     },
     {
       "unidad": "1107",
@@ -5336,7 +5900,13 @@
       "totalPagar": "$707.960",
       "totalFinal": 707960.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Santiago Bedoya Gómez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1107",
+      "refer": "1107"
     },
     {
       "unidad": "1108",
@@ -5392,7 +5962,13 @@
       "totalPagar": "$-484.330",
       "totalFinal": -484330.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Carlos Andrés Tobón",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1108",
+      "refer": "1108"
     },
     {
       "unidad": "1109",
@@ -5448,7 +6024,13 @@
       "totalPagar": "$207.990",
       "totalFinal": 207990.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "José Manuel Gómez Jaramillo",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1109",
+      "refer": "1109"
     },
     {
       "unidad": "1110",
@@ -5504,7 +6086,13 @@
       "totalPagar": "$321.070",
       "totalFinal": 321070.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Gilberto de Jesús Loaiza",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1110",
+      "refer": "1110"
     },
     {
       "unidad": "1201",
@@ -5560,7 +6148,13 @@
       "totalPagar": "$654.980",
       "totalFinal": 654980.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sebastian Stut",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1201",
+      "refer": "1201"
     },
     {
       "unidad": "1202",
@@ -5616,7 +6210,13 @@
       "totalPagar": "$-506.200",
       "totalFinal": -506200.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luis Pedraza",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1202",
+      "refer": "1202"
     },
     {
       "unidad": "1204",
@@ -5672,7 +6272,13 @@
       "totalPagar": "$358.600",
       "totalFinal": 358600.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Mauro Betancur",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1204",
+      "refer": "1204"
     },
     {
       "unidad": "1205",
@@ -5728,7 +6334,13 @@
       "totalPagar": "$993.380",
       "totalFinal": 993380.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Johnier Montoya",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1205",
+      "refer": "1205"
     },
     {
       "unidad": "1206",
@@ -5784,7 +6396,13 @@
       "totalPagar": "$325.300",
       "totalFinal": 325300.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jaime Rivera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1206",
+      "refer": "1206"
     },
     {
       "unidad": "1207",
@@ -5840,7 +6458,13 @@
       "totalPagar": "$1.136.890",
       "totalFinal": 1136890.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Pablo Andrés Parra Almario",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1207",
+      "refer": "1207"
     },
     {
       "unidad": "1208",
@@ -5896,7 +6520,13 @@
       "totalPagar": "$-454.080",
       "totalFinal": -454080.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Maria Luisa Gaviria",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1208",
+      "refer": "1208"
     },
     {
       "unidad": "1209",
@@ -5952,7 +6582,13 @@
       "totalPagar": "$347.720",
       "totalFinal": 347720.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Yuly Andrea Bolivar",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1209",
+      "refer": "1209"
     },
     {
       "unidad": "1210",
@@ -6008,7 +6644,13 @@
       "totalPagar": "$648.900",
       "totalFinal": 648900.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Gloria Marcela Muñoz Valencia",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1210",
+      "refer": "1210"
     },
     {
       "unidad": "1301",
@@ -6064,7 +6706,13 @@
       "totalPagar": "$317.100",
       "totalFinal": 317100.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jorge Alberto Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1301",
+      "refer": "1301"
     },
     {
       "unidad": "1302",
@@ -6120,7 +6768,13 @@
       "totalPagar": "$317.110",
       "totalFinal": 317110.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luz Stibaliz Pulgarin Parra",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1302",
+      "refer": "1302"
     },
     {
       "unidad": "1304",
@@ -6176,7 +6830,13 @@
       "totalPagar": "$328.030",
       "totalFinal": 328030.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Ruth María Álvarez Rivera",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1304",
+      "refer": "1304"
     },
     {
       "unidad": "1305",
@@ -6232,7 +6892,13 @@
       "totalPagar": "$350.400",
       "totalFinal": 350400.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Alba María Hurtado",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1305",
+      "refer": "1305"
     },
     {
       "unidad": "1306",
@@ -6288,7 +6954,13 @@
       "totalPagar": "$983.660",
       "totalFinal": 983660.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "SRM Seguros Rey Mendoza",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1306",
+      "refer": "1306"
     },
     {
       "unidad": "1307",
@@ -6344,7 +7016,13 @@
       "totalPagar": "$-545.857",
       "totalFinal": -545857.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Néstor Andrés Urquiza",
+      "nominq": "Ana María Martinez",
+      "inquilino": "Ana María Martinez",
+      "cc_nit": "",
+      "clave": "59AP1307",
+      "refer": "1307"
     },
     {
       "unidad": "1308",
@@ -6400,7 +7078,13 @@
       "totalPagar": "$341.960",
       "totalFinal": 341960.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Luz Dally Madrid-Andrea Zapata",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1308",
+      "refer": "1308"
     },
     {
       "unidad": "1309",
@@ -6456,7 +7140,13 @@
       "totalPagar": "$362.820",
       "totalFinal": 362820.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jorge Alberto Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1309",
+      "refer": "1309"
     },
     {
       "unidad": "1310",
@@ -6512,7 +7202,13 @@
       "totalPagar": "$325.298",
       "totalFinal": 325298.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Jorge Alberto Rojas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1310",
+      "refer": "1310"
     },
     {
       "unidad": "1401",
@@ -6568,7 +7264,13 @@
       "totalPagar": "$317.120",
       "totalFinal": 317120.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Iván Alberto Villegas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1401",
+      "refer": "1401"
     },
     {
       "unidad": "1402",
@@ -6624,7 +7326,13 @@
       "totalPagar": "$325.320",
       "totalFinal": 325320.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Dorvil Robenson-Kennet Regin",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1402",
+      "refer": "1402"
     },
     {
       "unidad": "1404",
@@ -6680,7 +7388,13 @@
       "totalPagar": "$320.500",
       "totalFinal": 320500.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Antonio Angulo Cataño",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1404",
+      "refer": "1404"
     },
     {
       "unidad": "1405",
@@ -6736,7 +7450,13 @@
       "totalPagar": "$2.398.150",
       "totalFinal": 2398150.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Juan Camilo Holguín",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1405",
+      "refer": "1405"
     },
     {
       "unidad": "1406",
@@ -6792,7 +7512,13 @@
       "totalPagar": "$316.100",
       "totalFinal": 316100.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Maryory Zuluaga",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1406",
+      "refer": "1406"
     },
     {
       "unidad": "1407",
@@ -6848,7 +7574,13 @@
       "totalPagar": "$337.790",
       "totalFinal": 337790.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Remberto Martínez-Diana Alzate",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1407",
+      "refer": "1407"
     },
     {
       "unidad": "1408",
@@ -6904,7 +7636,13 @@
       "totalPagar": "$731.920",
       "totalFinal": 731920.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Gladys Borrego",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1408",
+      "refer": "1408"
     },
     {
       "unidad": "1409",
@@ -6960,7 +7698,13 @@
       "totalPagar": "$4.953.170",
       "totalFinal": 4953170.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Algirdas Trakimas",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1409",
+      "refer": "1409"
     },
     {
       "unidad": "1410",
@@ -7016,7 +7760,13 @@
       "totalPagar": "$321.130",
       "totalFinal": 321130.0,
       "estado": "Al Día",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Sara Cardenas-Pilar Velez",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59AP1410",
+      "refer": "1410"
     },
     {
       "unidad": "6027",
@@ -7072,7 +7822,13 @@
       "totalPagar": "$3.263.264",
       "totalFinal": 3263264.0,
       "estado": "En Mora",
-      "tipo": "APTO"
+      "tipo": "APTO",
+      "nom": "Frontiere S.A.S",
+      "nominq": "",
+      "inquilino": "",
+      "cc_nit": "",
+      "clave": "59C96027",
+      "refer": "6027"
     }
   ],
   "total": 126,

@@ -1863,7 +1863,13 @@ async def api_dbplus_extracto_analizar(
                         ka = str(up["apto"]).strip().upper()
                         u_orig = map_exist.get(ka) or map_exist.get(ka.zfill(4)) or {}
                         up["propietario"] = u_orig.get("propietario", "")
-                        up["cc"] = u_orig.get("cc", "")
+                        up["nom"] = u_orig.get("nom") or u_orig.get("propietario", "")
+                        up["nominq"] = u_orig.get("nominq") or u_orig.get("inquilino", "")
+                        up["inquilino"] = up["nominq"]
+                        up["cc"] = u_orig.get("cc") or u_orig.get("cc_nit", "")
+                        up["cc_nit"] = up["cc"]
+                        up["clave"] = u_orig.get("clave", "")
+                        up["refer"] = u_orig.get("refer", "")
                         up["email"] = u_orig.get("email", "")
                         merged_u.append(up)
                     ed_data = dict(ed_data)
@@ -1930,7 +1936,13 @@ async def api_dbplus_extracto_analizar(
                             ka = str(up["apto"]).strip().upper()
                             u_orig = map_exist.get(ka) or map_exist.get(ka.zfill(4)) or {}
                             up["propietario"] = u_orig.get("propietario", "")
-                            up["cc"] = u_orig.get("cc", "")
+                            up["nom"] = u_orig.get("nom") or u_orig.get("propietario", "")
+                            up["nominq"] = u_orig.get("nominq") or u_orig.get("inquilino", "")
+                            up["inquilino"] = up["nominq"]
+                            up["cc"] = u_orig.get("cc") or u_orig.get("cc_nit", "")
+                            up["cc_nit"] = up["cc"]
+                            up["clave"] = u_orig.get("clave", "")
+                            up["refer"] = u_orig.get("refer", "")
                             up["email"] = u_orig.get("email", "")
                             merged_u.append(up)
                         ed_data = dict(ed_data)
