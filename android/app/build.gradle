@@ -22,15 +22,15 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
-    flavorDimensions += "edition"
+    flavorDimensions "edition"
     productFlavors {
-        standard {
+        lfstandard {
             dimension "edition"
             applicationId "com.lefacturamos.app"
             resValue "string", "app_name", "Lefacturamos"
             resValue "string", "title_activity_main", "Lefacturamos - Listados, Facturas y Recibos"
         }
-        plus {
+        lfplus {
             dimension "edition"
             applicationId "com.lefacturamos.plus"
             resValue "string", "app_name", "LefacturamosPlus"

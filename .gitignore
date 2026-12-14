@@ -35,6 +35,8 @@ portal_lefacturamos_com/
 
 # Android build cache
 android/app/build/
+android/app/src/lfstandard/
+android/app/src/lfplus/
 android/.gradle/
 android/local.properties
 android/captures/
