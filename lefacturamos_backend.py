@@ -1892,12 +1892,56 @@ async def api_dbplus_extracto_analizar(
     archivos_con_aviso: List[str] = []
     ultimo_error = ""
 
+    from dbplus_extractor_bancario import (
+        es_archivo_planilla_pagos,
+        leer_unidades_desde_planilla_base,
+        parsear_archivo_extracto_detallado,
+        conciliar_extracto_con_edificio,
+        clasificar_tipo_archivo_bancario,
+        fusionar_y_deduplicar_resultados_multifuente,
+    )
+
     for f_idx, f_up in enumerate(archivos_subidos):
         fname = f_up.filename or f"archivo_{f_idx + 1}.xlsx"
         contenido = await f_up.read()
         if not contenido:
             archivos_con_aviso.append(f"{fname}: archivo vacío")
             continue
+
+        # Proteger contra subir por error la PLANILLA PARA ENTRADA DE PAGOS en la zona de archivos del banco
+        if es_archivo_planilla_pagos(contenido, fname):
+            if not planilla_base_id:
+                ext_pb = ".xlsm" if fname.lower().endswith(".xlsm") else ".xlsx"
+                planilla_base_id = f"{uuid.uuid4().hex}{ext_pb}"
+                planilla_base_nombre = fname
+                pb_dir = os.path.join(os.path.abspath("data"), "temp", "planillas_base")
+                os.makedirs(pb_dir, exist_ok=True)
+                with open(os.path.join(pb_dir, planilla_base_id), "wb") as fpb:
+                    fpb.write(contenido)
+                try:
+                    u_plan = leer_unidades_desde_planilla_base(contenido)
+                    if u_plan:
+                        map_exist = {
+                            str(u.get("apto") or u.get("unidad") or "").strip().upper(): u
+                            for u in (ed_data.get("unidades") or [])
+                        }
+                        merged_u = []
+                        for up in u_plan:
+                            ka = str(up["apto"]).strip().upper()
+                            u_orig = map_exist.get(ka) or map_exist.get(ka.zfill(4)) or {}
+                            up["propietario"] = u_orig.get("propietario", "")
+                            up["cc"] = u_orig.get("cc", "")
+                            up["email"] = u_orig.get("email", "")
+                            merged_u.append(up)
+                        ed_data = dict(ed_data)
+                        ed_data["unidades"] = merged_u
+                except Exception:
+                    pass
+                archivos_con_aviso.append(f"{fname}: detectada como Planilla Base (no se leyó como extracto bancario)")
+            else:
+                archivos_con_aviso.append(f"{fname}: ignorada en zona bancaria porque es una Planilla de Pagos")
+            continue
+
         try:
             parsed = parsear_archivo_extracto_detallado(
                 contenido,

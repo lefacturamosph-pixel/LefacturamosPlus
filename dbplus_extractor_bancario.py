@@ -1322,6 +1322,38 @@ def parsear_archivo_extracto(
 # ==============================================================================
 # LECTOR DE PLANILLA VACÍA EXISTENTE (OPCIONAL, PARA ENRIQUECER UNIDADES/FACTURAS)
 # ==============================================================================
+def es_archivo_planilla_pagos(contenido: bytes, nombre_archivo: str) -> bool:
+    """
+    Detecta si un archivo Excel subido es una Planilla de Pagos de Lefacturamos
+    (PLANILLA PARA ENTRADA DE PAGOS / PLANILLA.xlsm) para impedir que se lea por error
+    como un extracto bancario (lo que convertiría 'Valor Facturado' en abonos falsos).
+    """
+    fname_up = quitar_tildes(nombre_archivo or "")
+    if not (fname_up.endswith(".XLSX") or fname_up.endswith(".XLSM") or fname_up.endswith(".XLS")):
+        return False
+    if "PLANILLA PARA ENTRADA DE PAGOS" in fname_up or fname_up.startswith("PLANILLA_") or fname_up == "PLANILLA.XLSM":
+        return True
+    if fname_up.endswith(".XLS"):
+        return False
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
+        ws = wb["Resultado"] if "Resultado" in wb.sheetnames else wb.active
+        texto_cab = []
+        for idx, row in enumerate(ws.iter_rows(min_row=1, max_row=10, values_only=True)):
+            if idx >= 10:
+                break
+            texto_cab.append(quitar_tildes(" ".join(str(c or "") for c in row)))
+        wb.close()
+        joined = " | ".join(texto_cab)
+        if "PLANILLA PAGOS Y NOVEDADES" in joined:
+            return True
+        if "VALOR FACTURADO" in joined and ("VALOR PAGOS 1" in joined or "SALDOS PENDIENTES" in joined):
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def leer_unidades_desde_planilla_base(planilla_bytes: bytes) -> List[Dict[str, Any]]:
     """
     Lee las filas de unidades (Bloque, Apto, Nº Fac, Coeficiente, Valor Facturado)
@@ -1467,6 +1499,7 @@ def conciliar_extracto_con_edificio(
     count_verde = 0
     count_amarillo = 0
     count_rojo = 0
+    aptos_sugeridos_por_valor: set = set()
 
     for idx, tx in enumerate(transacciones):
         texto = quitar_tildes(tx.get("texto_completo") or f"{tx.get('descripcion', '')} {tx.get('referencia', '')}")
@@ -1571,6 +1604,8 @@ def conciliar_extracto_con_edificio(
                     sugerencias = [cand[2]["apto"] for cand in mejores_candidatos[:3]]
 
         # 5. Coincidencia por Valor Exacto (Total Facturado, Cuota Admón o Pago con Descuento)
+        # Regla contable estricta: NUNCA auto-asignar a un apartamento cuando varios inmuebles
+        # comparten la misma cuota/valor, para evitar acumular pagos ajenos en el primer apto.
         if not unidad_match:
             unidades_con_valor = []
             for u in unidades:
@@ -1585,13 +1620,22 @@ def conciliar_extracto_con_edificio(
                     unidades_con_valor.append(u)
 
             if len(unidades_con_valor) == 1:
-                confianza = 68
-                criterio = f"Valor exacto coincide con Apto {unidades_con_valor[0]['apto']}"
-                sugerencias = [unidades_con_valor[0]["apto"]]
+                cand_apto = unidades_con_valor[0]["apto"]
+                if cand_apto not in aptos_sugeridos_por_valor:
+                    confianza = 68
+                    criterio = f"Valor único coincide con Apto {cand_apto} (verificar)"
+                    sugerencias = [cand_apto]
+                    aptos_sugeridos_por_valor.add(cand_apto)
+                else:
+                    confianza = 35
+                    criterio = f"Otro pago con valor de Apto {cand_apto} sin referencia — asignar manualmente"
+                    sugerencias = []
             elif len(unidades_con_valor) > 1:
-                confianza = 52
-                criterio = f"Valor coincide con {len(unidades_con_valor)} inmuebles"
-                sugerencias = [u["apto"] for u in unidades_con_valor[:4]]
+                muestra = ", ".join(u["apto"] for u in unidades_con_valor[:5])
+                extra_txt = "..." if len(unidades_con_valor) > 5 else ""
+                confianza = 35
+                criterio = f"Ambiguo: valor coincide con {len(unidades_con_valor)} aptos ({muestra}{extra_txt}) — asignar manualmente"
+                sugerencias = []
 
         # Semáforo
         if confianza >= 85 and unidad_match:
@@ -1599,18 +1643,18 @@ def conciliar_extracto_con_edificio(
             count_verde += 1
             ident_flag = "1"
             destino = "planilla"
-        elif confianza >= 50 or sugerencias:
+        elif confianza >= 65 and (unidad_match or len(sugerencias) == 1):
             color = "amarillo"
             count_amarillo += 1
             ident_flag = "1" if unidad_match else "N"
-            destino = "planilla" if (unidad_match or sugerencias) else "novedad"
+            destino = "planilla" if (unidad_match or len(sugerencias) == 1) else "novedad"
         else:
             color = "rojo"
             count_rojo += 1
             ident_flag = "N"
             destino = "novedad"
 
-        apto_asignado = unidad_match["apto"] if unidad_match else (sugerencias[0] if sugerencias else "")
+        apto_asignado = unidad_match["apto"] if unidad_match else (sugerencias[0] if len(sugerencias) == 1 and confianza >= 65 else "")
         u_para_mostrar = unidad_match
         if not u_para_mostrar and apto_asignado:
             u_para_mostrar = map_apto_directo.get(apto_asignado) or map_apto_directo.get(apto_asignado.zfill(4))
@@ -2188,16 +2232,20 @@ def generar_planilla_pagos_excel(
                 lista_p = pagos_por_apto_solo[k_apto]
                 usados_keys.add(k_apto)
 
+            # Limpiar siempre los 5 slots de pagos previos de la fila antes de inyectar
+            # para evitar duplicar abonos prellenados o de cargas anteriores
+            slots = [(6, 7), (8, 9), (10, 11), (12, 13), (14, 15)]
+            dia_base_hoja = ws["E3"].value
+            dia_reset = str(int(dia_base_hoja)) if str(dia_base_hoja or "").strip().isdigit() else str(dia_default)
+            for idx_s, (col_v, col_f) in enumerate(slots):
+                ws.cell(r, col_v, value=(0 if idx_s == 0 else None))
+                ws.cell(r, col_f, value=dia_reset)
+
             if not lista_p:
                 continue
 
             unidades_con_pago += 1
-            # Buscar slots disponibles en columnas (6,7), (8,9), (10,11), (12,13), (14,15)
-            slots = [(6, 7), (8, 9), (10, 11), (12, 13), (14, 15)]
             slot_idx = 0
-            # Saltar slots que ya tengan un pago > 0 en la planilla base
-            while slot_idx < len(slots) and limpiar_valor_moneda(ws.cell(r, slots[slot_idx][0]).value) > 0:
-                slot_idx += 1
 
             extras_desborde = []
             for p_item in lista_p:
