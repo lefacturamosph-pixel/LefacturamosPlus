@@ -19792,7 +19792,6 @@ const MENUS_POR_ROL = {
       "creacion-edificio-super",
       "facturacion-menu",
       "facturacion-menu-super",
-      "historico-copropietarios",
       "saldos",
       "facturacion",
       "cargamasiva"
@@ -19816,7 +19815,7 @@ const MENUS_POR_ROL = {
       MENUS_POR_ROL.admin.itemsMovil = [
         { id: "admin", label: "Panel", icono: "layout-grid" },
         { id: "documentos", label: "Facturas", icono: "folder" },
-        { id: "reservas", label: "Reservas", icono: "calendar" },
+        { id: "historico-copropietarios", label: "Histórico", icono: "history", action: "abrirModalSelectorHistoricoCopropietarios()" },
         { id: "pqr", label: "PQR", icono: "message-square" },
         { id: "visitantes", label: "Visitas", icono: "qr-code" }
       ];
@@ -19827,7 +19826,7 @@ const MENUS_POR_ROL = {
         { id: "superadmin", label: "Global", icono: "globe" },
         { id: "admin", label: "Panel", icono: "layout-grid" },
         { id: "documentos", label: "Facturas", icono: "folder" },
-        { id: "apartamentos", label: "Aptos", icono: "home" },
+        { id: "historico-copropietarios", label: "Histórico", icono: "history", action: "abrirModalSelectorHistoricoCopropietarios()" },
         { id: "pqr", label: "PQR", icono: "message-square" }
       ];
     }
@@ -19843,13 +19842,13 @@ const MENUS_POR_ROL = {
           }
         });
       } else {
-        document.title = "LEFACTURAMOS - Listados, Facturas, Recibos y Gestión PH";
+        document.title = "LEFACTURAMOS - Listados, Facturas, Recibos, Histórico y Gestión PH";
         ["tab-facturacion", "tab-saldos", "tab-cargamasiva"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.add("hidden");
         });
         document.querySelectorAll(
-          '[onclick*="abrirModalExtractoDbplus"], [onclick*="abrirModalSelectorHistoricoCopropietarios"], [onclick*="cambiarSubtabFacturacion"], [onclick*="abrirModalDevolverSaldosMesAnterior"]'
+          '[onclick*="abrirModalExtractoDbplus"], [onclick*="cambiarSubtabFacturacion"], [onclick*="abrirModalDevolverSaldosMesAnterior"]'
         ).forEach(btn => {
           btn.classList.add("hidden");
         });
