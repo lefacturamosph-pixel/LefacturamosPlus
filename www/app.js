@@ -4667,9 +4667,39 @@ function safeCreateIcons() {
 
 
 
+// Detección de edición: "standard" (Lefacturamos: listados, facturas, recibos y gestión PH)
+// vs "plus" (LefacturamosPlus: facturación completa, creación de edificios e historial mes a mes)
+function detectarEdicionLefacturamos() {
+  try {
+    if (typeof window !== "undefined" && window.LEFACTURAMOS_EDITION) {
+      return String(window.LEFACTURAMOS_EDITION).toLowerCase() === "plus" ? "plus" : "standard";
+    }
+    const metaEd = (typeof document !== "undefined")
+      ? (document.querySelector('meta[name="lefacturamos-edition"]')?.getAttribute("content") || "").trim().toLowerCase()
+      : "";
+    if (metaEd === "plus" || metaEd === "standard") return metaEd;
+    const host = (typeof window !== "undefined" && window.location && window.location.hostname || "").toLowerCase();
+    if (host.includes("lefacturamosplus")) return "plus";
+    if (host.includes("lefacturamos.onrender.com")) return "standard";
+    const params = new URLSearchParams((typeof window !== "undefined" && window.location && window.location.search) || "");
+    const qEd = (params.get("edicion") || "").trim().toLowerCase();
+    if (qEd === "standard" || qEd === "plus") return qEd;
+  } catch (e) {}
+  return "plus";
+}
+
+const LEFACTURAMOS_EDITION = detectarEdicionLefacturamos();
+const ES_LEFACTURAMOS_PLUS = LEFACTURAMOS_EDITION === "plus";
+if (typeof window !== "undefined") {
+  window.LEFACTURAMOS_EDITION = LEFACTURAMOS_EDITION;
+  window.ES_LEFACTURAMOS_PLUS = ES_LEFACTURAMOS_PLUS;
+}
+
 // Función para resolver la URL base del backend local (FastAPI / SQLite / DBPLUS)
 
-const DEFAULT_BACKEND_TUNNEL_URL = "https://lefacturamosplus.onrender.com";
+const DEFAULT_BACKEND_TUNNEL_URL = ES_LEFACTURAMOS_PLUS
+  ? "https://lefacturamosplus.onrender.com"
+  : "https://lefacturamos.onrender.com";
 const DEFAULT_BACKEND_LAN_URL = "http://192.168.1.24:8000";
 
 function getApiBaseUrl() {
@@ -19685,7 +19715,7 @@ const MENUS_POR_ROL = {
 
       { id: "residentes", label: "Residentes", icono: "users" },
       { id: "reservas", label: "Reservas", icono: "calendar" },
-      { id: "visitantes", label: "Visitas", icono: "car" },
+      { id: "visitantes", label: "Visitas", icono: "qr-code" },
       { id: "parqueaderos", label: "PQ Moto / Carro", icono: "car" },
       { id: "historico-copropietarios", label: "Histórico de Copropietarios", icono: "history", action: "abrirModalSelectorHistoricoCopropietarios()" },
       { id: "pqr", label: "PQR", icono: "message-square", badge: "2" },
@@ -19754,7 +19784,79 @@ const MENUS_POR_ROL = {
 
 };
 
+// Configurar menús y marca según la edición activa (Lefacturamos vs LefacturamosPlus)
+(function aplicarEdicionMenusYMarca() {
+  if (!ES_LEFACTURAMOS_PLUS) {
+    const idsSoloPlus = new Set([
+      "creacion-edificio",
+      "creacion-edificio-super",
+      "facturacion-menu",
+      "facturacion-menu-super",
+      "historico-copropietarios",
+      "saldos",
+      "facturacion",
+      "cargamasiva"
+    ]);
+    const adaptarItemsEstandar = (items) => {
+      const filtrados = (items || []).filter(it => !idsSoloPlus.has(it.id));
+      const idxAdmin = filtrados.findIndex(it => it.id === "admin");
+      const insertAt = idxAdmin >= 0 ? idxAdmin + 1 : 0;
+      const directos = [];
+      if (!filtrados.some(it => it.id === "documentos")) {
+        directos.push({ id: "documentos", label: "Listados, Facturas y Recibos", icono: "folder" });
+      }
+      if (!filtrados.some(it => it.id === "apartamentos")) {
+        directos.push({ id: "apartamentos", label: "Apartamentos e Inmuebles", icono: "home" });
+      }
+      filtrados.splice(insertAt, 0, ...directos);
+      return filtrados;
+    };
+    if (MENUS_POR_ROL.admin) {
+      MENUS_POR_ROL.admin.items = adaptarItemsEstandar(MENUS_POR_ROL.admin.items);
+      MENUS_POR_ROL.admin.itemsMovil = [
+        { id: "admin", label: "Panel", icono: "layout-grid" },
+        { id: "documentos", label: "Facturas", icono: "folder" },
+        { id: "reservas", label: "Reservas", icono: "calendar" },
+        { id: "pqr", label: "PQR", icono: "message-square" },
+        { id: "visitantes", label: "Visitas", icono: "qr-code" }
+      ];
+    }
+    if (MENUS_POR_ROL.superadmin) {
+      MENUS_POR_ROL.superadmin.items = adaptarItemsEstandar(MENUS_POR_ROL.superadmin.items);
+      MENUS_POR_ROL.superadmin.itemsMovil = [
+        { id: "superadmin", label: "Global", icono: "globe" },
+        { id: "admin", label: "Panel", icono: "layout-grid" },
+        { id: "documentos", label: "Facturas", icono: "folder" },
+        { id: "apartamentos", label: "Aptos", icono: "home" },
+        { id: "pqr", label: "PQR", icono: "message-square" }
+      ];
+    }
+  }
 
+  if (typeof document !== "undefined") {
+    document.addEventListener("DOMContentLoaded", () => {
+      if (ES_LEFACTURAMOS_PLUS) {
+        document.title = "LEFACTURAMOS PLUS - Facturación Completa e Historial PH";
+        document.querySelectorAll("span").forEach(sp => {
+          if (sp.textContent && sp.textContent.trim() === "Sistema Seguro de Propiedad Horizontal") {
+            sp.textContent = "LefacturamosPlus • Facturación Completa e Historial";
+          }
+        });
+      } else {
+        document.title = "LEFACTURAMOS - Listados, Facturas, Recibos y Gestión PH";
+        ["tab-facturacion", "tab-saldos", "tab-cargamasiva"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add("hidden");
+        });
+        document.querySelectorAll(
+          '[onclick*="abrirModalExtractoDbplus"], [onclick*="abrirModalSelectorHistoricoCopropietarios"], [onclick*="cambiarSubtabFacturacion"], [onclick*="abrirModalDevolverSaldosMesAnterior"]'
+        ).forEach(btn => {
+          btn.classList.add("hidden");
+        });
+      }
+    });
+  }
+})();
 
 // ==============================================================================
 
@@ -26649,7 +26751,7 @@ function renderizarCopropiedadesSuperadmin(filtro = filtroSuperadminActivo) {
 
           <i data-lucide="edit-3" class="w-4 h-4"></i>
 
-          <span>✏️ Arreglar / Editar Datos</span>
+          <span>Arreglar / Editar Datos</span>
 
         </button>
 
@@ -27523,7 +27625,7 @@ function seleccionarEdificioEnModalCM(codigo) {
 
         <i data-lucide="zap" class="w-4 h-4 text-slate-950"></i>
 
-        <span>⚡ Cargar Datos Oficiales de C:\dbplus\\${cop.codigo} (Archivos MM${cop.codigo} y SS${cop.codigo})</span>
+        <span>Cargar Datos Oficiales de C:\dbplus\\${cop.codigo} (Archivos MM${cop.codigo} y SS${cop.codigo})</span>
 
       </button>
 

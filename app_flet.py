@@ -699,7 +699,7 @@ def main(page: ft.Page):
                     ft.Row([ft.Icon(ft.Icons.QR_CODE_2, color=COLOR_PRIMARY_LIGHT, size=32), ft.Text(f"Código QR Generado: {token}", size=16, font_family="monospace", weight=ft.FontWeight.BOLD, color=COLOR_TEXT_MAIN)]),
                     ft.Text(f"Visitante: {nom_v.value} • Destino: Apto {session_state['apto_numero']}", size=13),
                     ft.Text("Validación en portería en menos de 2 segundos sin contacto.", size=11, color=COLOR_TEXT_MUTED),
-                    ft.FilledButton(text="📲 Enviar Enlace por WhatsApp", icon=ft.Icons.SEND, style=ft.ButtonStyle(bgcolor=ft.Colors.GREEN_700), on_click=lambda ev: show_toast(f"Enlace de WhatsApp generado con token {token}"))
+                    ft.FilledButton(text="Enviar Enlace por WhatsApp", icon=ft.Icons.SEND, style=ft.ButtonStyle(bgcolor=ft.Colors.GREEN_700), on_click=lambda ev: show_toast(f"Enlace de WhatsApp generado con token {token}"))
                 ], spacing=6)
             )
             page.update()
@@ -762,7 +762,7 @@ def main(page: ft.Page):
             dark_card(
                 ft.Column([
                     ft.Text("Validación Rápida de Acceso con Código QR", size=15, weight=ft.FontWeight.BOLD),
-                    ft.Row([token_tf, ft.FilledButton(text="⚡ Validar QR (2 Seg)", icon=ft.Icons.SECURITY, style=ft.ButtonStyle(bgcolor=COLOR_PRIMARY_DARK), on_click=escanear)], wrap=True),
+                    ft.Row([token_tf, ft.FilledButton(text="Validar QR (2 Seg)", icon=ft.Icons.SECURITY, style=ft.ButtonStyle(bgcolor=COLOR_PRIMARY_DARK), on_click=escanear)], wrap=True),
                     res_port
                 ], spacing=12)
             ),
