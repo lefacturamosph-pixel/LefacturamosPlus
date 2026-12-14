@@ -78,8 +78,26 @@ def to_float(val: Any) -> float:
     s = str(val).replace('$', '').replace(' ', '').replace(',', '').strip()
     try:
         return float(s)
-    except:
+    except (ValueError, TypeError):
         return 0.0
+
+
+def clean_str(val: Any) -> str:
+    """Convierte un valor de celda a texto limpio preservando su formato original."""
+    if val is None:
+        return ""
+    if isinstance(val, bool):
+        return str(val)
+    if isinstance(val, float) and val.is_integer():
+        return str(int(val))
+    return str(val).strip()
+
+
+def _cell_at(row: Tuple[Any, ...], idx: Optional[int]) -> Any:
+    """Obtiene de forma segura el valor en idx dentro de una fila."""
+    if idx is None or idx < 0 or idx >= len(row):
+        return None
+    return row[idx]
 
 
 class CarteraEngine:
@@ -93,35 +111,53 @@ class CarteraEngine:
         self.deuda_general_rows: List[Dict[str, Any]] = []
         self.deuda_headers: List[str] = []
         self.banco_headers: List[str] = []
+        self.debt_sheet_name: str = "DEUDA GENERAL"
+        self.debt_col_map: Dict[str, int] = {}
         self.historical_matches: Dict[Tuple[str, int], List[str]] = {}
         self.is_loaded = False
 
     def load_data(self, progress_callback: Optional[Callable[[str, float], None]] = None):
-        """Carga en memoria las hojas requeridas del archivo Excel."""
+        """Carga en memoria las hojas requeridas del archivo Excel ('DEUDA GENERAL' o 'DEUDA 2017-2026', y 'BANCOLOMBIA')."""
         if progress_callback:
             progress_callback("Abriendo archivo Excel...", 0.05)
 
         wb = openpyxl.load_workbook(self.file_path, read_only=True, data_only=True)
         sheet_names = wb.sheetnames
 
-        if 'DEUDA GENERAL' not in sheet_names:
-            raise ValueError("El archivo no contiene la pestaña requerida 'DEUDA GENERAL'.")
+        if 'DEUDA GENERAL' in sheet_names:
+            self.debt_sheet_name = 'DEUDA GENERAL'
+        elif 'DEUDA 2017-2026' in sheet_names:
+            self.debt_sheet_name = 'DEUDA 2017-2026'
+        else:
+            wb.close()
+            raise ValueError("El archivo no contiene la pestaña requerida ('DEUDA GENERAL' o 'DEUDA 2017-2026').")
+
         if 'BANCOLOMBIA' not in sheet_names:
+            wb.close()
             raise ValueError("El archivo no contiene la pestaña requerida 'BANCOLOMBIA'.")
 
         has_d2 = 'DEUDA 2017-2026' in sheet_names
 
         # 1. Cargar DEUDA 2017-2026 si existe para enriquecer el historial de pagos
+        self.historical_matches = {}
         if has_d2:
             if progress_callback:
                 progress_callback("Cargando histórico verificado de pagos...", 0.15)
             ws_d2 = wb['DEUDA 2017-2026']
+            d2_col_map: Dict[str, int] = {}
             for r_idx, row in enumerate(ws_d2.iter_rows(values_only=True)):
-                if r_idx == 0 or not row[0]:
+                if r_idx == 0:
+                    d2_col_map = {
+                        str(h or '').strip().upper(): idx
+                        for idx, h in enumerate(row) if h is not None and str(h).strip()
+                    }
                     continue
-                cod = str(row[0]).strip()
-                dp = row[19]  # DIAPAGO
-                vp = row[20]  # VALORPAGO
+                cod_val = _cell_at(row, d2_col_map.get('CODIGO', 0))
+                if not cod_val:
+                    continue
+                cod = clean_str(cod_val)
+                dp = _cell_at(row, d2_col_map.get('DIAPAGO', 19))
+                vp = _cell_at(row, d2_col_map.get('VALORPAGO', 20))
                 if dp and vp:
                     fvp = to_float(vp)
                     if fvp > 0:
@@ -132,47 +168,55 @@ class CarteraEngine:
                         if cod not in self.historical_matches[key]:
                             self.historical_matches[key].append(cod)
 
-        # 2. Cargar DEUDA GENERAL
+        # 2. Cargar hoja principal de cartera ('DEUDA GENERAL' o 'DEUDA 2017-2026')
         if progress_callback:
-            progress_callback("Cargando facturas de DEUDA GENERAL...", 0.35)
+            progress_callback(f"Cargando facturas de {self.debt_sheet_name}...", 0.35)
 
-        ws_dg = wb['DEUDA GENERAL']
+        ws_dg = wb[self.debt_sheet_name]
         self.deuda_general_rows = []
         self.buildings = {}
         self.cta_to_cod = {}
         self.nit_to_cod = {}
+        self.debt_col_map = {}
         nom_patterns_dict: Dict[str, str] = {}
 
         for r_idx, row in enumerate(ws_dg.iter_rows(values_only=True)):
             if r_idx == 0:
                 self.deuda_headers = [str(c or '') for c in row]
-                continue
-            if not row[0] and not row[11]:
+                self.debt_col_map = {
+                    str(h or '').strip().upper(): idx
+                    for idx, h in enumerate(row) if h is not None and str(h).strip()
+                }
                 continue
 
-            cod = str(row[0] or '').strip()
-            codurban = str(row[1] or '').strip()
-            aamm = str(row[2] or '').strip()
-            cod_full = str(row[3] or '').strip()
-            numero = str(row[4] or '').strip()
-            dia = str(row[5] or '').strip()
-            direc = str(row[6] or '').strip()
-            tel = str(row[7] or '').strip()
-            fecha_vto = str(row[8] or '').strip()
-            nomtel = str(row[9] or '').strip()
-            nomadmon = str(row[10] or '').strip()
-            nomurban = str(row[11] or '').strip()
-            niturban = str(row[12] or '').strip()
-            cant = to_float(row[13])
-            valor = to_float(row[14])
-            totfac = to_float(row[15])
-            mensaje1 = str(row[23] or '').strip()
-            diapago = row[24]
-            valorpago = to_float(row[25])
-            banco = str(row[26] or '').strip()
-            cuenta = str(row[27] or '').strip()
-            retencion = to_float(row[28])
-            saldo = to_float(row[29])
+            cm = self.debt_col_map
+            cod = clean_str(_cell_at(row, cm.get('CODIGO', 0)))
+            if not cod:
+                # En hojas históricas hay filas vacías o notas bancarias sueltas sin CODIGO
+                continue
+
+            codurban = clean_str(_cell_at(row, cm.get('CODURBAN', 1)))
+            aamm = clean_str(_cell_at(row, cm.get('AAMM', 2)))
+            cod_full = clean_str(_cell_at(row, cm.get('COD', 3)))
+            numero = clean_str(_cell_at(row, cm.get('NUMERO', 4)))
+            dia = clean_str(_cell_at(row, cm.get('DIA', 5)))
+            direc = clean_str(_cell_at(row, cm.get('DIREC', 6)))
+            tel = clean_str(_cell_at(row, cm.get('TEL', 7)))
+            fecha_vto = clean_str(_cell_at(row, cm.get('FECHA_VTO', 8)))
+            nomtel = clean_str(_cell_at(row, cm.get('NOMTEL', 9)))
+            nomadmon = clean_str(_cell_at(row, cm.get('NOMADMON', 10)))
+            nomurban = clean_str(_cell_at(row, cm.get('NOMURBAN', 11)))
+            niturban = clean_str(_cell_at(row, cm.get('NITURBAN', 12)))
+            cant = to_float(_cell_at(row, cm.get('CANT', 13)))
+            valor = to_float(_cell_at(row, cm.get('VALOR', 14)))
+            totfac = to_float(_cell_at(row, cm.get('TOTFAC', 15)))
+            mensaje1 = clean_str(_cell_at(row, cm.get('MENSAJE1', 23)))
+            diapago = _cell_at(row, cm.get('DIAPAGO', 24))
+            valorpago = to_float(_cell_at(row, cm.get('VALORPAGO', 25)))
+            banco = clean_str(_cell_at(row, cm.get('BANCO', 26)))
+            cuenta = clean_str(_cell_at(row, cm.get('CUENTA', 27)))
+            retencion = to_float(_cell_at(row, cm.get('RETENCION', 28)))
+            saldo = to_float(_cell_at(row, cm.get('SALDO', 29)))
 
             # REGLA CONTABLE ESTRICTA: Si no hay valor pagado (> 0), bajo ninguna circunstancia debe haber fecha de pago
             clean_dp = format_date_str(diapago) if (diapago and valorpago > 0) else ""
@@ -273,18 +317,19 @@ class CarteraEngine:
             if r_idx == 0:
                 self.banco_headers = [str(c or '') for c in row]
                 continue
-            if not row[1] and row[6] is None:
+            fecha = _cell_at(row, 1)
+            val_raw = _cell_at(row, 6)
+            if not fecha and val_raw is None:
                 continue
 
-            mes_ano = row[0]
-            fecha = row[1]
-            documento = str(row[2] or '').strip()
-            oficina = str(row[3] or '').strip()
-            descripcion = str(row[4] or '').strip()
-            referencia = str(row[5] or '').strip()
-            valor = to_float(row[6])
-            obs_col_h = str(row[7] or '').strip()  # Col H: IGNORAR según instrucción
-            pertenencia = str(row[8] or '').strip() if len(row) > 8 and row[8] is not None else ""
+            mes_ano = _cell_at(row, 0)
+            documento = clean_str(_cell_at(row, 2))
+            oficina = clean_str(_cell_at(row, 3))
+            descripcion = clean_str(_cell_at(row, 4))
+            referencia = clean_str(_cell_at(row, 5))
+            valor = to_float(val_raw)
+            obs_col_h = clean_str(_cell_at(row, 7))
+            pertenencia = clean_str(_cell_at(row, 8))
 
             b_record = {
                 'row_idx': r_idx + 1,
@@ -445,7 +490,7 @@ class CarteraEngine:
                 p_date = p['fecha_str']
                 try:
                     p_ym = (int(p_date[:4]), int(p_date[5:7]))
-                except:
+                except (ValueError, TypeError, IndexError):
                     p_ym = (2099, 12)
 
                 rem_p = p_val
@@ -485,7 +530,7 @@ class CarteraEngine:
     def get_building_history(self, search_query: str) -> Optional[Dict[str, Any]]:
         """
         Retorna el historial completo de un edificio de lo más viejo al más reciente (AAMM ascendente).
-        Búsqueda por código, NIT o nombre.
+        Búsqueda por código alfanumérico, NIT o nombre.
         """
         if not self.is_loaded:
             self.load_data()
@@ -494,25 +539,24 @@ class CarteraEngine:
         if not q:
             return None
 
-        clean_q_digits = normalize_clean_digits(q)
-
         target_cod = None
-        # Buscar por código exacto
-        if q in self.buildings:
-            target_cod = q
-        elif clean_q_digits and clean_q_digits in self.buildings:
+        # 1. Buscar por código alfanumérico exacto (insensible a mayúsculas/minúsculas)
+        for cod in self.buildings:
+            if cod.upper() == q:
+                target_cod = cod
+                break
+
+        # 2. Si la consulta es solo numérica, buscar por dígitos o NIT
+        clean_q_digits = normalize_clean_digits(q)
+        if not target_cod and q.isdigit() and clean_q_digits in self.buildings:
             target_cod = clean_q_digits
 
-        # Buscar por NIT
         if not target_cod and clean_q_digits:
             target_cod = self.nit_to_cod.get(clean_q_digits)
 
-        # Buscar por nombre o código en lista
+        # 3. Buscar por nombre o NIT parcial en lista
         if not target_cod:
             for cod, binfo in self.buildings.items():
-                if q == cod.upper():
-                    target_cod = cod
-                    break
                 if any(q in nom.upper() for nom in binfo['nombres']):
                     target_cod = cod
                     break
@@ -543,17 +587,21 @@ class CarteraEngine:
             'invoices': invoices
         }
 
-    def get_all_buildings_summary_ascending(self) -> List[Dict[str, Any]]:
+    def get_all_buildings_summary_ascending(
+        self,
+        rows: Optional[List[Dict[str, Any]]] = None
+    ) -> List[Dict[str, Any]]:
         """
-        Genera el resumen de todos los edificios agrupados por CODIGO y NITURBAN
-        ordenados ascendentemente por saldo (tal como Resumen_CODIGO_NITURBAN_por_Saldo Ascendente).
+        Genera el resumen de edificios agrupados por CODIGO y NITURBAN
+        ordenados ascendentemente por saldo.
         """
         if not self.is_loaded:
             self.load_data()
 
+        source_rows = self.deuda_general_rows if rows is None else rows
         groups: Dict[Tuple[str, str], Dict[str, Any]] = {}
 
-        for inv in self.deuda_general_rows:
+        for inv in source_rows:
             cod = inv['codigo']
             nit = inv['niturban']
             nom = inv['nomurban']
@@ -575,17 +623,15 @@ class CarteraEngine:
             groups[key]['saldo'] += (inv['totfac'] - inv['valorpago'])
 
         resumen = list(groups.values())
-        # Orden ascendente por saldo
-        resumen.sort(key=lambda x: x['saldo'])
+        resumen.sort(key=lambda x: (x['saldo'], str(x['codigo']), str(x['niturban'])))
         return resumen
 
     def save_reconciled_workbook(self, output_path: str, progress_callback: Optional[Callable[[str, float], None]] = None):
         """
         Guarda el archivo Excel original actualizando:
         - BANCOLOMBIA: Columna I ('PERTENENCIA') con el código del edificio.
-        - DEUDA GENERAL: Columna Y ('DIAPAGO') fecha, Columna Z ('VALORPAGO') valor, Columna AD ('SALDO') fórmula.
+        - Hoja de deuda ('DEUDA GENERAL' o 'DEUDA 2017-2026'): DIAPAGO, VALORPAGO y SALDO con fórmula.
         """
-        # Verificar si el archivo destino existe y si está bloqueado por Excel
         if os.path.exists(output_path):
             try:
                 with open(output_path, 'r+b'):
@@ -615,35 +661,45 @@ class CarteraEngine:
                 if pert_val:
                     ws_b.cell(row=r_idx, column=9, value=pert_val)
 
-        # 2. Actualizar DEUDA GENERAL
-        if 'DEUDA GENERAL' in wb.sheetnames:
+        # 2. Actualizar hoja de deuda ('DEUDA GENERAL' o 'DEUDA 2017-2026')
+        target_sheet = self.debt_sheet_name if self.debt_sheet_name in wb.sheetnames else (
+            'DEUDA GENERAL' if 'DEUDA GENERAL' in wb.sheetnames else (
+                'DEUDA 2017-2026' if 'DEUDA 2017-2026' in wb.sheetnames else None
+            )
+        )
+        if target_sheet:
             if progress_callback:
-                progress_callback("Actualizando DIAPAGO, VALORPAGO y SALDO en DEUDA GENERAL...", 0.6)
-            ws_dg = wb['DEUDA GENERAL']
-            ws_dg.cell(row=1, column=25, value="DIAPAGO")
-            ws_dg.cell(row=1, column=26, value="VALORPAGO")
-            ws_dg.cell(row=1, column=30, value="SALDO")
+                progress_callback(f"Actualizando DIAPAGO, VALORPAGO y SALDO en {target_sheet}...", 0.6)
+            ws_dg = wb[target_sheet]
+            cm = self.debt_col_map
+            col_totfac = cm.get('TOTFAC', 15) + 1
+            col_dp = cm.get('DIAPAGO', 24 if target_sheet == 'DEUDA GENERAL' else 19) + 1
+            col_vp = cm.get('VALORPAGO', 25 if target_sheet == 'DEUDA GENERAL' else 20) + 1
+            col_sd = cm.get('SALDO', 29 if target_sheet == 'DEUDA GENERAL' else 26) + 1
+
+            let_tf = get_column_letter(col_totfac)
+            let_vp = get_column_letter(col_vp)
+
+            ws_dg.cell(row=1, column=col_dp, value="DIAPAGO")
+            ws_dg.cell(row=1, column=col_vp, value="VALORPAGO")
+            ws_dg.cell(row=1, column=col_sd, value="SALDO")
 
             for inv in self.deuda_general_rows:
                 r_idx = inv['row_idx']
                 dp = inv['diapago']
                 vp = inv['valorpago']
 
-                c_dp = ws_dg.cell(row=r_idx, column=25)
-                c_vp = ws_dg.cell(row=r_idx, column=26)
-                c_sd = ws_dg.cell(row=r_idx, column=30)
+                c_dp = ws_dg.cell(row=r_idx, column=col_dp)
+                c_vp = ws_dg.cell(row=r_idx, column=col_vp)
+                c_sd = ws_dg.cell(row=r_idx, column=col_sd)
 
-                # REGLA CONTABLE ESTRICTA: Si no hay valor pagado (> 0), la celda de fecha se limpia (None).
-                # Jamás debe quedar una fecha sin su correspondiente valor pagado.
-                # NOTA: En openpyxl ws.cell(..., value=None) no modifica el valor. Se debe asignar cell.value = None explícitamente.
                 if vp > 0 and dp:
                     c_dp.value = dp
                     c_vp.value = vp
                 else:
                     c_dp.value = None
                     c_vp.value = 0
-                # Fórmula para saldo: =P{row}-Z{row}
-                c_sd.value = f"=P{r_idx}-Z{r_idx}"
+                c_sd.value = f"={let_tf}{r_idx}-{let_vp}{r_idx}"
 
         if progress_callback:
             progress_callback(f"Guardando archivo en {os.path.basename(output_path)}...", 0.85)
@@ -654,30 +710,52 @@ class CarteraEngine:
         if progress_callback:
             progress_callback("Archivo guardado exitosamente.", 1.0)
 
-    def generate_consolidado_excel(self, output_path: str, progress_callback: Optional[Callable[[str, float], None]] = None):
+    @staticmethod
+    def _safe_sheet_title(title: str) -> str:
+        """Limpia caracteres inválidos y recorta el nombre de hoja a máximo 31 caracteres."""
+        cleaned = re.sub(r'[\\/*?:\[\]]', '_', str(title or 'Hoja')).strip()
+        return (cleaned[:31] or 'Hoja')
+
+    @staticmethod
+    def _check_output_writable(output_path: str):
+        if os.path.exists(output_path):
+            try:
+                with open(output_path, 'r+b'):
+                    pass
+            except PermissionError:
+                raise PermissionError(
+                    f"El archivo '{os.path.basename(output_path)}' está abierto en Microsoft Excel.\n"
+                    "Por favor cierre el archivo en Excel antes de guardar."
+                )
+
+    def _build_consolidado_workbook(
+        self,
+        rows: List[Dict[str, Any]],
+        output_path: str,
+        sheet1_title: str = "Consolidado NITURBAN",
+        sheet2_title: str = "Resumen por Saldo Ascendente",
+        total_general_label: str = "TOTAL GENERAL",
+        progress_callback: Optional[Callable[[str, float], None]] = None
+    ) -> Dict[str, Any]:
         """
-        Genera el archivo Excel de Consolidado Detallado con las dos pestañas requeridas:
-        1. 'Consolidado NITURBAN':
-           - Detalle ordenado por CODIGO -> NITURBAN -> AAMM (cronológico).
-           - Columnas: CODIGO, NOMURBAN, NUMERO, NITURBAN, MENSAJE1, NOMTEL, DIREC, CANT, VALOR, TOTFAC, DIAPAGO, VALORPAGO, SALDO.
-           - SALDO en detalle con fórmula =J{row}-L{row}.
-           - Subtotal por NITURBAN en azul claro (#BDD7EE) con fórmulas SUM(I..), SUM(J..), SUM(L..), SUM(M..).
-           - TOTAL GENERAL en azul oscuro (#1F4E79) con fórmulas al cierre.
-           - Formato de número: #,##0 (sin decimales, separador de miles).
-           - Primera fila congelada.
-        2. 'Resumen por Saldo Ascendente':
-           - Resumen por CODIGO y NITURBAN ordenado en forma ascendente por SALDO.
-           - Totales con fórmulas y primera fila congelada.
+        Genera un libro Excel consolidado con fórmulas vivas en todas las filas de saldo,
+        subtotales por NITURBAN (azul claro), TOTAL GENERAL (azul oscuro) y pestaña de
+        Resumen por CODIGO y NITURBAN ordenado ascendentemente por SALDO.
         """
-        if not self.is_loaded:
-            self.load_data(progress_callback)
+        self._check_output_writable(output_path)
 
         if progress_callback:
             progress_callback("Preparando libro consolidado...", 0.05)
 
+        from collections import OrderedDict
+
         wb = openpyxl.Workbook()
         ws_det = wb.active
-        ws_det.title = "Consolidado NITURBAN"
+        s1_name = self._safe_sheet_title(sheet1_title)
+        s2_name = self._safe_sheet_title(sheet2_title)
+        if s2_name == s1_name:
+            s2_name = self._safe_sheet_title(f"{sheet2_title[:25]}_Res")
+        ws_det.title = s1_name
 
         # Estilos oficiales
         fill_header = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
@@ -699,10 +777,9 @@ class CarteraEngine:
         align_left = Alignment(horizontal="left", vertical="center")
         align_right = Alignment(horizontal="right", vertical="center")
         align_center = Alignment(horizontal="center", vertical="center")
-
         num_format = "#,##0"
 
-        # Encabezados de la Hoja 1
+        # Encabezados de la Hoja 1 (13 columnas solicitadas)
         headers = [
             "CODIGO", "NOMURBAN", "NUMERO", "NITURBAN", "MENSAJE1",
             "NOMTEL", "DIREC", "CANT", "VALOR", "TOTFAC",
@@ -717,12 +794,11 @@ class CarteraEngine:
 
         ws_det.freeze_panes = "A2"
 
-        # Ordenar registros de detalle: CODIGO -> NITURBAN -> AAMM
         if progress_callback:
-            progress_callback("Ordenando registros cronológicamente...", 0.15)
+            progress_callback("Ordenando registros por CODIGO -> NITURBAN -> AAMM...", 0.15)
 
         sorted_rows = sorted(
-            self.deuda_general_rows,
+            rows,
             key=lambda x: (
                 str(x['codigo'] or ''),
                 str(x['niturban'] or ''),
@@ -731,8 +807,6 @@ class CarteraEngine:
             )
         )
 
-        # Agrupar por (CODIGO, NITURBAN)
-        from collections import OrderedDict
         groups: Dict[Tuple[str, str], List[Dict[str, Any]]] = OrderedDict()
         for r in sorted_rows:
             key = (str(r['codigo'] or ''), str(r['niturban'] or ''))
@@ -742,6 +816,7 @@ class CarteraEngine:
 
         current_excel_row = 2
         subtotal_rows: List[int] = []
+        group_summaries: List[Dict[str, Any]] = []
         total_groups = len(groups)
 
         for g_idx, ((cod, nit), g_rows) in enumerate(groups.items()):
@@ -750,23 +825,32 @@ class CarteraEngine:
                 progress_callback(f"Generando consolidado: grupo {g_idx+1} de {total_groups}...", pct)
 
             group_start_row = current_excel_row
-            nomurban_repr = g_rows[0]['nomurban']
+            nomurban_repr = ""
+            for gr in g_rows:
+                if gr.get('nomurban'):
+                    nomurban_repr = gr['nomurban']
+                    break
+
+            sum_totfac = 0.0
+            sum_valorpago = 0.0
 
             for item in g_rows:
                 cant_val = round(item['cant']) if item['cant'] else 0
                 valor_val = round(item['valor']) if item['valor'] else 0
                 totfac_val = round(item['totfac']) if item['totfac'] else 0
                 valorpago_val = round(item['valorpago']) if item['valorpago'] else 0
-                # REGLA: Si no hay valor pagado (> 0), no hay fecha
                 diapago_str = item['diapago'] if (valorpago_val > 0 and item.get('diapago')) else ""
+
+                sum_totfac += totfac_val
+                sum_valorpago += valorpago_val
 
                 saldo_formula = f"=J{current_excel_row}-L{current_excel_row}"
 
                 row_vals = [
-                    item['codigo'],
+                    str(item['codigo'] or ''),
                     item['nomurban'],
-                    item['numero'],
-                    item['niturban'] if item['niturban'] else "",
+                    str(item['numero'] or ''),
+                    str(item['niturban'] or ''),
                     item['mensaje1'],
                     item['nomtel'],
                     item['direc'],
@@ -779,7 +863,6 @@ class CarteraEngine:
                 ]
                 ws_det.append(row_vals)
 
-                # Formato celdas de detalle
                 for c_i in range(1, 14):
                     cell = ws_det.cell(row=current_excel_row, column=c_i)
                     cell.border = border_thin
@@ -787,6 +870,8 @@ class CarteraEngine:
                         cell.number_format = num_format
                         cell.alignment = align_right
                     elif c_i in (1, 3, 4, 11):
+                        if c_i in (1, 3, 4):
+                            cell.number_format = "@"
                         cell.alignment = align_center
                     else:
                         cell.alignment = align_left
@@ -795,7 +880,6 @@ class CarteraEngine:
 
             group_end_row = current_excel_row - 1
 
-            # Fila de Subtotal por NITURBAN (en azul claro)
             nit_label = nit if nit else "SIN NIT"
             subtotal_label = f"TOTAL  {cod} — NIT {nit_label}"
 
@@ -821,8 +905,14 @@ class CarteraEngine:
             ]
             ws_det.append(subtotal_vals)
             subtotal_rows.append(current_excel_row)
+            group_summaries.append({
+                'codigo': cod,
+                'niturban': nit,
+                'nomurban': nomurban_repr,
+                'subtotal_row': current_excel_row,
+                'saldo_calc': sum_totfac - sum_valorpago
+            })
 
-            # Estilizar fila de subtotal
             for c_i in range(1, 14):
                 cell = ws_det.cell(row=current_excel_row, column=c_i)
                 cell.fill = fill_subtotal
@@ -832,6 +922,7 @@ class CarteraEngine:
                     cell.number_format = num_format
                     cell.alignment = align_right
                 elif c_i == 4:
+                    cell.number_format = "@"
                     cell.alignment = align_center
                 else:
                     cell.alignment = align_left
@@ -841,31 +932,24 @@ class CarteraEngine:
         # TOTAL GENERAL al cierre del archivo (en azul oscuro)
         total_gen_row = current_excel_row
         if subtotal_rows:
-            # Sumar las filas de subtotal con fórmula compacta
-            # Si hay muchos subtotales, usar SUMIF o lista de celdas por bloques
             if len(subtotal_rows) <= 250:
                 f_gen_valor = "=" + "+".join(f"I{r}" for r in subtotal_rows)
                 f_gen_totfac = "=" + "+".join(f"J{r}" for r in subtotal_rows)
                 f_gen_valorpago = "=" + "+".join(f"L{r}" for r in subtotal_rows)
                 f_gen_saldo = "=" + "+".join(f"M{r}" for r in subtotal_rows)
             else:
-                # Usar SUMIF sobre la columna A que contiene "TOTAL"
                 f_gen_valor = f'=SUMIF(A2:A{total_gen_row-1}, "TOTAL*", I2:I{total_gen_row-1})'
                 f_gen_totfac = f'=SUMIF(A2:A{total_gen_row-1}, "TOTAL*", J2:J{total_gen_row-1})'
                 f_gen_valorpago = f'=SUMIF(A2:A{total_gen_row-1}, "TOTAL*", L2:L{total_gen_row-1})'
                 f_gen_saldo = f'=SUMIF(A2:A{total_gen_row-1}, "TOTAL*", M2:M{total_gen_row-1})'
         else:
-            f_gen_valor = 0
-            f_gen_totfac = 0
-            f_gen_valorpago = 0
-            f_gen_saldo = 0
+            f_gen_valor = f_gen_totfac = f_gen_valorpago = f_gen_saldo = 0
 
-        tot_gen_vals = [
-            "TOTAL GENERAL", None, None, None, None,
+        ws_det.append([
+            total_general_label, None, None, None, None,
             None, None, None, f_gen_valor, f_gen_totfac,
             None, f_gen_valorpago, f_gen_saldo
-        ]
-        ws_det.append(tot_gen_vals)
+        ])
 
         for c_i in range(1, 14):
             cell = ws_det.cell(row=total_gen_row, column=c_i)
@@ -878,7 +962,6 @@ class CarteraEngine:
             else:
                 cell.alignment = align_left
 
-        # Ajuste de anchos de columna para Hoja 1
         col_widths = {
             1: 22, 2: 36, 3: 12, 4: 16, 5: 34,
             6: 30, 7: 30, 8: 10, 9: 14, 10: 16,
@@ -888,12 +971,13 @@ class CarteraEngine:
             ws_det.column_dimensions[get_column_letter(c_i)].width = w
 
         # ==============================================================================
-        # Hoja 2: 'Resumen por Saldo Ascendente'
+        # Hoja 2: Resumen por CODIGO y NITURBAN ordenado ascendentemente por SALDO
+        #         con todas sus celdas numéricas en fórmulas vivas enlazadas a Hoja 1
         # ==============================================================================
         if progress_callback:
-            progress_callback("Generando pestaña 'Resumen por Saldo Ascendente'...", 0.85)
+            progress_callback(f"Generando pestaña '{s2_name}'...", 0.85)
 
-        ws_res = wb.create_sheet(title="Resumen por Saldo Ascendente")
+        ws_res = wb.create_sheet(title=s2_name)
         res_headers = ["CODIGO", "NITURBAN", "NOMURBAN", "VALOR", "TOTFAC", "VALORPAGO", "SALDO"]
         ws_res.append(res_headers)
 
@@ -905,21 +989,27 @@ class CarteraEngine:
 
         ws_res.freeze_panes = "A2"
 
-        resumen_data = self.get_all_buildings_summary_ascending()
+        group_summaries.sort(key=lambda x: (x['saldo_calc'], x['codigo'], x['niturban']))
+        s1_ref = s1_name.replace("'", "''")
+
         r_start = 2
-        for r_item in resumen_data:
+        for item in group_summaries:
             c_row = ws_res.max_row + 1
-            f_saldo_res = f"=E{c_row}-F{c_row}"  # TOTFAC - VALORPAGO
-            row_data = [
-                r_item['codigo'],
-                r_item['niturban'] if r_item['niturban'] else "",
-                r_item['nomurban'],
-                round(r_item['valor']),
-                round(r_item['totfac']),
-                round(r_item['valorpago']),
+            sub_r = item['subtotal_row']
+            f_val_res = f"='{s1_ref}'!I{sub_r}"
+            f_tf_res = f"='{s1_ref}'!J{sub_r}"
+            f_vp_res = f"='{s1_ref}'!L{sub_r}"
+            f_saldo_res = f"=E{c_row}-F{c_row}"
+
+            ws_res.append([
+                item['codigo'],
+                item['niturban'] if item['niturban'] else "",
+                item['nomurban'],
+                f_val_res,
+                f_tf_res,
+                f_vp_res,
                 f_saldo_res
-            ]
-            ws_res.append(row_data)
+            ])
 
             for c_i in range(1, 8):
                 cell = ws_res.cell(row=c_row, column=c_i)
@@ -928,6 +1018,7 @@ class CarteraEngine:
                     cell.number_format = num_format
                     cell.alignment = align_right
                 elif c_i in (1, 2):
+                    cell.number_format = "@"
                     cell.alignment = align_center
                 else:
                     cell.alignment = align_left
@@ -935,13 +1026,17 @@ class CarteraEngine:
         r_last = ws_res.max_row
         r_tot_res = r_last + 1
 
-        res_tot_vals = [
-            "TOTAL GENERAL", None, None,
-            f"=SUM(D{r_start}:D{r_last})",
-            f"=SUM(E{r_start}:E{r_last})",
-            f"=SUM(F{r_start}:F{r_last})",
-            f"=SUM(G{r_start}:G{r_last})"
-        ]
+        if r_last >= r_start:
+            res_tot_vals = [
+                "TOTAL GENERAL", None, None,
+                f"=SUM(D{r_start}:D{r_last})",
+                f"=SUM(E{r_start}:E{r_last})",
+                f"=SUM(F{r_start}:F{r_last})",
+                f"=SUM(G{r_start}:G{r_last})"
+            ]
+        else:
+            res_tot_vals = ["TOTAL GENERAL", None, None, 0, 0, 0, 0]
+
         ws_res.append(res_tot_vals)
 
         for c_i in range(1, 8):
@@ -960,306 +1055,86 @@ class CarteraEngine:
             ws_res.column_dimensions[get_column_letter(c_i)].width = w
 
         if progress_callback:
-            progress_callback(f"Guardando libro consolidado en {os.path.basename(output_path)}...", 0.95)
+            progress_callback(f"Guardando libro en {os.path.basename(output_path)}...", 0.95)
 
         wb.save(output_path)
         wb.close()
 
         if progress_callback:
-            progress_callback("Libro consolidado generado exitosamente.", 1.0)
+            progress_callback("Libro Excel generado exitosamente.", 1.0)
+
+        return {
+            'total_grupos': len(group_summaries),
+            'total_registros': len(sorted_rows),
+            'output_path': output_path
+        }
+
+    def generate_consolidado_excel(self, output_path: str, progress_callback: Optional[Callable[[str, float], None]] = None):
+        """
+        Genera el archivo Excel de Consolidado Detallado completo con las dos pestañas requeridas:
+        1. 'Consolidado NITURBAN'
+        2. 'Resumen por Saldo Ascendente'
+        """
+        if not self.is_loaded:
+            self.load_data(progress_callback)
+
+        return self._build_consolidado_workbook(
+            rows=self.deuda_general_rows,
+            output_path=output_path,
+            sheet1_title="Consolidado NITURBAN",
+            sheet2_title="Resumen por Saldo Ascendente",
+            total_general_label="TOTAL GENERAL",
+            progress_callback=progress_callback
+        )
 
     def export_buildings_by_prefix_excel(self, prefix: str, output_path: str, progress_callback: Optional[Callable[[str, float], None]] = None) -> Dict[str, Any]:
         """
-        Exporta una hoja de Excel con todos los edificios que coincidan con los dos primeros dígitos (CODURBAN).
-        Incluye:
-        - Pestaña 1: Detalle Facturación y Pagos ordenado por CODIGO -> AAMM cronológico con subtotales en azul claro (#BDD7EE) y total general (#1F4E79).
-        - Pestaña 2: Resumen Ejecutivo por Edificio ordenado por Saldo con total general.
+        Exporta un libro Excel con los registros cuyo CODIGO alfanumérico comienza por
+        los 2 primeros dígitos/caracteres indicados, manteniendo exactamente la estructura
+        consolidada por CODIGO -> NITURBAN -> AAMM, subtotales en azul claro, TOTAL GENERAL
+        en azul oscuro, fórmulas vivas y hoja de Resumen por Saldo Ascendente.
         """
         if not self.is_loaded:
             self.load_data(progress_callback)
 
         pref = str(prefix).strip().upper()
-        if not pref:
-            raise ValueError("Debe ingresar los 2 primeros dígitos del código de edificio.")
+        if len(pref) < 2:
+            raise ValueError("Debe ingresar los 2 primeros dígitos o caracteres del código de edificio.")
 
-        matching_buildings = {}
-        for cod, binfo in self.buildings.items():
-            c_upper = cod.upper()
-            c_urban = ""
-            if binfo['invoices']:
-                c_urban = str(binfo['invoices'][0].get('codurban', '')).strip().upper()
+        matching_rows = []
+        matched_cods = set()
+        for inv in self.deuda_general_rows:
+            c_upper = str(inv.get('codigo') or '').strip().upper()
+            c_urban = str(inv.get('codurban') or '').strip().upper()
             if c_upper.startswith(pref) or c_urban == pref:
-                matching_buildings[cod] = binfo
+                matching_rows.append(inv)
+                matched_cods.add(inv['codigo'])
 
-        if not matching_buildings:
+        if not matching_rows:
             raise ValueError(f"No se encontró ningún edificio con los 2 primeros dígitos '{pref}'.")
 
-        # Verificar si el destino está bloqueado
-        if os.path.exists(output_path):
-            try:
-                with open(output_path, 'r+b'):
-                    pass
-            except PermissionError:
-                raise PermissionError(
-                    f"El archivo '{os.path.basename(output_path)}' está abierto en Excel. Por favor ciérrelo e intente de nuevo."
-                )
-
-        if progress_callback:
-            progress_callback(f"Generando reporte Excel para prefijo '{pref}'...", 0.1)
-
-        wb = openpyxl.Workbook()
-        ws_det = wb.active
-        ws_det.title = f"Detalle Prefijo {pref}"
-
-        # Estilos corporativos
-        fill_dark_header = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        font_dark_header = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-        fill_subtotal = PatternFill(start_color="BDD7EE", end_color="BDD7EE", fill_type="solid")
-        font_subtotal = Font(name="Calibri", size=10, bold=True, color="000000")
-        fill_total_gral = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        font_total_gral = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-        border_thin = Border(
-            left=Side(style="thin", color="D9D9D9"),
-            right=Side(style="thin", color="D9D9D9"),
-            top=Side(style="thin", color="D9D9D9"),
-            bottom=Side(style="thin", color="D9D9D9")
+        self._build_consolidado_workbook(
+            rows=matching_rows,
+            output_path=output_path,
+            sheet1_title=f"Consolidado {pref}",
+            sheet2_title=f"Resumen Saldo {pref}",
+            total_general_label=f"TOTAL GENERAL PREFIJO [{pref}]",
+            progress_callback=progress_callback
         )
-        align_left = Alignment(horizontal="left", vertical="center")
-        align_right = Alignment(horizontal="right", vertical="center")
-        align_center = Alignment(horizontal="center", vertical="center")
-        num_format = "#,##0"
-
-        # Banner de título
-        ws_det.merge_cells("A1:O1")
-        banner = ws_det.cell(row=1, column=1, value=f"LEFACTURAMOS | REPORTE GRUPO DE EDIFICIOS — PREFIJO [{pref}]")
-        banner.font = Font(name="Segoe UI", size=13, bold=True, color="FFFFFF")
-        banner.fill = fill_dark_header
-        banner.alignment = align_center
-        ws_det.row_dimensions[1].height = 28
-
-        ws_det.merge_cells("A2:O2")
-        sub_banner = ws_det.cell(row=2, column=1, value=f"Total Copropiedades en el Grupo: {len(matching_buildings)}  |  Fecha de Generación: {datetime.date.today().strftime('%Y-%m-%d')}")
-        sub_banner.font = Font(name="Segoe UI", size=9, italic=True, color="FFFFFF")
-        sub_banner.fill = fill_dark_header
-        sub_banner.alignment = align_center
-
-        headers = [
-            "CODIGO", "CODURBAN", "NOMURBAN", "NITURBAN", "N° FACTURA",
-            "AAMM", "CONCEPTO", "NOMTEL", "DIREC", "CANT",
-            "VALOR", "TOTFAC", "DIAPAGO", "VALORPAGO", "SALDO"
-        ]
-        ws_det.append(headers)
-        header_row_idx = 3
-        ws_det.row_dimensions[header_row_idx].height = 22
-        for col_idx in range(1, 16):
-            c = ws_det.cell(row=header_row_idx, column=col_idx)
-            c.fill = fill_dark_header
-            c.font = font_dark_header
-            c.alignment = align_center
-
-        ws_det.freeze_panes = "A4"
-
-        curr_row = 4
-        subtotal_rows = []
-        sorted_cods = sorted(matching_buildings.keys())
-
-        for b_i, cod in enumerate(sorted_cods):
-            binfo = matching_buildings[cod]
-            invs = sorted(binfo['invoices'], key=lambda x: (x.get('inv_ym', (2099, 12)), str(x['numero'])))
-            start_b_row = curr_row
-
-            for inv in invs:
-                f_saldo = f"=L{curr_row}-N{curr_row}"  # TOTFAC - VALORPAGO
-                vp_val = round(inv['valorpago']) if inv.get('valorpago') else 0
-                dp_str = (inv['diapago'] or "") if vp_val > 0 else ""
-                row_vals = [
-                    inv['codigo'],
-                    inv['codurban'],
-                    inv['nomurban'],
-                    inv['niturban'] or "",
-                    inv['numero'],
-                    inv['aamm'],
-                    inv['mensaje1'],
-                    inv['nomtel'],
-                    inv['direc'],
-                    round(inv['cant']) if inv['cant'] else 0,
-                    round(inv['valor']) if inv['valor'] else 0,
-                    round(inv['totfac']) if inv['totfac'] else 0,
-                    dp_str,
-                    vp_val,
-                    f_saldo
-                ]
-                ws_det.append(row_vals)
-                for c_idx in range(1, 16):
-                    cell = ws_det.cell(row=curr_row, column=c_idx)
-                    cell.border = border_thin
-                    if c_idx in (10, 11, 12, 14, 15):
-                        cell.number_format = num_format
-                        cell.alignment = align_right
-                    elif c_idx in (1, 2, 4, 5, 6, 13):
-                        cell.alignment = align_center
-                    else:
-                        cell.alignment = align_left
-                curr_row += 1
-
-            end_b_row = curr_row - 1
-            # Subtotal del edificio
-            sub_label = f"TOTAL {cod} — {binfo['nomurban']}"
-            sub_vals = [
-                sub_label, None, None, None, None, None, None, None, None, None,
-                f"=SUM(K{start_b_row}:K{end_b_row})",
-                f"=SUM(L{start_b_row}:L{end_b_row})",
-                None,
-                f"=SUM(N{start_b_row}:N{end_b_row})",
-                f"=SUM(O{start_b_row}:O{end_b_row})"
-            ]
-            ws_det.append(sub_vals)
-            subtotal_rows.append(curr_row)
-
-            for c_idx in range(1, 16):
-                cell = ws_det.cell(row=curr_row, column=c_idx)
-                cell.fill = fill_subtotal
-                cell.font = font_subtotal
-                cell.border = border_thin
-                if c_idx in (11, 12, 14, 15):
-                    cell.number_format = num_format
-                    cell.alignment = align_right
-                else:
-                    cell.alignment = align_left
-            curr_row += 1
-
-        # TOTAL GENERAL
-        tot_gen_row = curr_row
-        if subtotal_rows:
-            f_tot_val = "=" + "+".join(f"K{r}" for r in subtotal_rows)
-            f_tot_fac = "=" + "+".join(f"L{r}" for r in subtotal_rows)
-            f_tot_pag = "=" + "+".join(f"N{r}" for r in subtotal_rows)
-            f_tot_sal = "=" + "+".join(f"O{r}" for r in subtotal_rows)
-        else:
-            f_tot_val = f_tot_fac = f_tot_pag = f_tot_sal = 0
-
-        ws_det.append([
-            f"TOTAL GENERAL PREFIJO [{pref}]", None, None, None, None, None, None, None, None, None,
-            f_tot_val, f_tot_fac, None, f_tot_pag, f_tot_sal
-        ])
-        for c_idx in range(1, 16):
-            cell = ws_det.cell(row=tot_gen_row, column=c_idx)
-            cell.fill = fill_total_gral
-            cell.font = font_total_gral
-            cell.border = border_thin
-            if c_idx in (11, 12, 14, 15):
-                cell.number_format = num_format
-                cell.alignment = align_right
-            else:
-                cell.alignment = align_left
-
-        col_w = {
-            1: 12, 2: 12, 3: 36, 4: 16, 5: 12, 6: 10,
-            7: 32, 8: 26, 9: 26, 10: 8, 11: 14, 12: 16,
-            13: 13, 14: 16, 15: 16
-        }
-        for c_i, w in col_w.items():
-            ws_det.column_dimensions[get_column_letter(c_i)].width = w
-
-        # Pestaña 2: Resumen Ejecutivo
-        ws_res = wb.create_sheet(title=f"Resumen Edificios {pref}")
-        ws_res.merge_cells("A1:H1")
-        res_banner = ws_res.cell(row=1, column=1, value=f"RESUMEN EJECUTIVO POR EDIFICIO — PREFIJO [{pref}]")
-        res_banner.font = Font(name="Segoe UI", size=12, bold=True, color="FFFFFF")
-        res_banner.fill = fill_dark_header
-        res_banner.alignment = align_center
-
-        r_headers = ["CODIGO", "CODURBAN", "NOMURBAN", "NITURBAN", "FACTURAS", "TOTAL FACTURADO", "TOTAL PAGADO", "SALDO PENDIENTE"]
-        ws_res.append(r_headers)
-        for col_idx in range(1, 9):
-            c = ws_res.cell(row=2, column=col_idx)
-            c.fill = fill_dark_header
-            c.font = font_dark_header
-            c.alignment = align_center
-
-        ws_res.freeze_panes = "A3"
-
-        res_data = []
-        for cod in sorted_cods:
-            binfo = matching_buildings[cod]
-            invs = binfo['invoices']
-            tf = sum(inv['totfac'] for inv in invs)
-            vp = sum(inv['valorpago'] for inv in invs)
-            sd = tf - vp
-            res_data.append({
-                'codigo': cod,
-                'codurban': invs[0].get('codurban', '') if invs else '',
-                'nomurban': binfo['nomurban'],
-                'niturban': binfo['niturban'] or '',
-                'cant_fac': len(invs),
-                'totfac': tf,
-                'valorpago': vp,
-                'saldo': sd
-            })
-
-        # Ordenar resumen ascendente por saldo
-        res_data.sort(key=lambda x: x['saldo'])
-
-        res_start = 3
-        for item in res_data:
-            c_r = ws_res.max_row + 1
-            f_sd = f"=F{c_r}-G{c_r}"
-            ws_res.append([
-                item['codigo'], item['codurban'], item['nomurban'], item['niturban'],
-                item['cant_fac'], round(item['totfac']), round(item['valorpago']), f_sd
-            ])
-            for c_i in range(1, 9):
-                cell = ws_res.cell(row=c_r, column=c_i)
-                cell.border = border_thin
-                if c_i in (5, 6, 7, 8):
-                    cell.number_format = num_format
-                    cell.alignment = align_right
-                elif c_i in (1, 2, 4):
-                    cell.alignment = align_center
-                else:
-                    cell.alignment = align_left
-
-        res_last = ws_res.max_row
-        res_tot_r = res_last + 1
-        ws_res.append([
-            "TOTAL GENERAL", None, None, None,
-            f"=SUM(E{res_start}:E{res_last})",
-            f"=SUM(F{res_start}:F{res_last})",
-            f"=SUM(G{res_start}:G{res_last})",
-            f"=SUM(H{res_start}:H{res_last})"
-        ])
-        for c_i in range(1, 9):
-            cell = ws_res.cell(row=res_tot_r, column=c_i)
-            cell.fill = fill_total_gral
-            cell.font = font_total_gral
-            cell.border = border_thin
-            if c_i in (5, 6, 7, 8):
-                cell.number_format = num_format
-                cell.alignment = align_right
-            else:
-                cell.alignment = align_left
-
-        res_widths = {1: 12, 2: 12, 3: 40, 4: 16, 5: 12, 6: 18, 7: 18, 8: 18}
-        for c_i, w in res_widths.items():
-            ws_res.column_dimensions[get_column_letter(c_i)].width = w
-
-        wb.save(output_path)
-        wb.close()
-
-        if progress_callback:
-            progress_callback(f"Reporte del prefijo '{pref}' generado con éxito.", 1.0)
 
         return {
             'prefix': pref,
-            'total_edificios': len(matching_buildings),
-            'edificios': list(matching_buildings.keys()),
+            'total_edificios': len(matched_cods),
+            'total_registros': len(matching_rows),
+            'edificios': sorted(matched_cods),
             'output_path': output_path
         }
 
     def export_single_building_excel(self, building_code: str, output_path: str, progress_callback: Optional[Callable[[str, float], None]] = None) -> Dict[str, Any]:
         """
-        Exporta una hoja de Excel para un único edificio (código de 4 dígitos),
-        con todo su historial cronológico de facturas, abonos y saldos con fórmulas vivas.
+        Exporta un libro Excel para un único edificio (código alfanumérico de 4 dígitos),
+        con la misma estructura consolidada por CODIGO -> NITURBAN -> AAMM, subtotales por
+        NITURBAN en azul claro, TOTAL GENERAL en azul oscuro, fórmulas vivas y Resumen por Saldo.
         """
         if not self.is_loaded:
             self.load_data(progress_callback)
@@ -1267,161 +1142,24 @@ class CarteraEngine:
         code = str(building_code).strip().upper()
         hist = self.get_building_history(code)
         if not hist:
-            raise ValueError(f"No se encontró el edificio con código '{code}'. Verifique el código de 4 dígitos.")
+            raise ValueError(f"No se encontró el edificio con código '{code}'. Verifique el código alfanumérico de 4 dígitos.")
 
-        # Verificar si el archivo destino está bloqueado
-        if os.path.exists(output_path):
-            try:
-                with open(output_path, 'r+b'):
-                    pass
-            except PermissionError:
-                raise PermissionError(
-                    f"El archivo '{os.path.basename(output_path)}' está abierto en Excel. Por favor ciérrelo e intente de nuevo."
-                )
-
-        if progress_callback:
-            progress_callback(f"Generando reporte Excel para edificio '{code}'...", 0.2)
-
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = f"Historial {hist['codigo']}"
-
-        fill_dark_header = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        font_dark_header = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-        fill_banner = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        font_banner = Font(name="Segoe UI", size=13, bold=True, color="FFFFFF")
-        fill_subtotal = PatternFill(start_color="BDD7EE", end_color="BDD7EE", fill_type="solid")
-        font_subtotal = Font(name="Calibri", size=10, bold=True, color="000000")
-        fill_total_gral = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        font_total_gral = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-        border_thin = Border(
-            left=Side(style="thin", color="D9D9D9"),
-            right=Side(style="thin", color="D9D9D9"),
-            top=Side(style="thin", color="D9D9D9"),
-            bottom=Side(style="thin", color="D9D9D9")
-        )
-        align_left = Alignment(horizontal="left", vertical="center")
-        align_right = Alignment(horizontal="right", vertical="center")
-        align_center = Alignment(horizontal="center", vertical="center")
-        num_format = "#,##0"
-
-        # Banner 1
-        ws.merge_cells("A1:J1")
-        b1 = ws.cell(row=1, column=1, value="LEFACTURAMOS | ESTADO DE CUENTA E HISTORIAL DE FACTURACIÓN")
-        b1.font = font_banner
-        b1.fill = fill_banner
-        b1.alignment = align_center
-        ws.row_dimensions[1].height = 28
-
-        # Fila 2: Edificio
-        ws.merge_cells("A2:J2")
-        b2 = ws.cell(row=2, column=1, value=f"Copropiedad: {hist['codigo']} — {hist['nomurban']}")
-        b2.font = Font(name="Segoe UI", size=11, bold=True, color="1F4E79")
-        b2.alignment = align_left
-
-        # Fila 3: Detalles
-        ws.merge_cells("A3:J3")
-        b3 = ws.cell(row=3, column=1, value=f"NIT: {hist['niturban'] or 'N/A'}  |  Tel: {hist['nomtel'] or 'N/A'}  |  Dirección: {hist['direc'] or 'N/A'}  |  Total Facturas: {hist['total_facturas']}")
-        b3.font = Font(name="Segoe UI", size=9, italic=True, color="555555")
-        b3.alignment = align_left
-
-        # Fila 4: En blanco
-        ws.append([])
-        ws.row_dimensions[4].height = 8
-
-        # Fila 5: Encabezados de tabla
-        headers = [
-            "AAMM", "N° FACTURA", "CONCEPTO / OBSERVACIÓN", "CANT",
-            "VALOR UNITARIO", "TOTAL FACTURA", "FECHA PAGO", "VALOR PAGADO", "SALDO", "ESTADO"
+        target_cod = hist['codigo']
+        matching_rows = [
+            inv for inv in self.deuda_general_rows
+            if str(inv.get('codigo') or '').strip().upper() == target_cod.upper()
         ]
-        ws.append(headers)
-        ws.row_dimensions[5].height = 22
-        for col_idx in range(1, 11):
-            c = ws.cell(row=5, column=col_idx)
-            c.fill = fill_dark_header
-            c.font = font_dark_header
-            c.alignment = align_center
+        if not matching_rows:
+            matching_rows = hist['invoices']
 
-        ws.freeze_panes = "A6"
-
-        start_row = 6
-        curr_row = start_row
-
-        for inv in hist['invoices']:
-            tf = inv['totfac']
-            vp = inv['valorpago']
-            sd = tf - vp
-            if sd <= 0:
-                est = "PAGADA"
-            elif vp > 0:
-                est = "PARCIAL"
-            else:
-                est = "PENDIENTE"
-
-            f_saldo = f"=F{curr_row}-H{curr_row}"
-            vp_val = round(vp) if vp else 0
-            dp_str = (inv['diapago'] or "") if vp_val > 0 else ""
-
-            ws.append([
-                inv['aamm'],
-                inv['numero'],
-                inv['mensaje1'],
-                round(inv['cant']) if inv['cant'] else 0,
-                round(inv['valor']) if inv['valor'] else 0,
-                round(tf) if tf else 0,
-                dp_str,
-                vp_val,
-                f_saldo,
-                est
-            ])
-
-            for c_idx in range(1, 11):
-                cell = ws.cell(row=curr_row, column=c_idx)
-                cell.border = border_thin
-                if c_idx in (4, 5, 6, 8, 9):
-                    cell.number_format = num_format
-                    cell.alignment = align_right
-                elif c_idx in (1, 2, 7, 10):
-                    cell.alignment = align_center
-                else:
-                    cell.alignment = align_left
-
-            curr_row += 1
-
-        end_row = curr_row - 1
-
-        # Fila de Totales
-        ws.append([
-            f"TOTALES EDIFICIO {hist['codigo']}", None, None, None, None,
-            f"=SUM(F{start_row}:F{end_row})",
-            None,
-            f"=SUM(H{start_row}:H{end_row})",
-            f"=SUM(I{start_row}:I{end_row})",
-            None
-        ])
-        for c_idx in range(1, 11):
-            cell = ws.cell(row=curr_row, column=c_idx)
-            cell.fill = fill_total_gral
-            cell.font = font_total_gral
-            cell.border = border_thin
-            if c_idx in (6, 8, 9):
-                cell.number_format = num_format
-                cell.alignment = align_right
-            else:
-                cell.alignment = align_left
-
-        col_w = {
-            1: 12, 2: 12, 3: 38, 4: 8, 5: 14,
-            6: 16, 7: 14, 8: 16, 9: 16, 10: 14
-        }
-        for c_i, w in col_w.items():
-            ws.column_dimensions[get_column_letter(c_i)].width = w
-
-        wb.save(output_path)
-        wb.close()
-
-        if progress_callback:
-            progress_callback(f"Reporte del edificio '{code}' generado con éxito.", 1.0)
+        self._build_consolidado_workbook(
+            rows=matching_rows,
+            output_path=output_path,
+            sheet1_title=f"Consolidado {target_cod}",
+            sheet2_title=f"Resumen Saldo {target_cod}",
+            total_general_label=f"TOTAL GENERAL {target_cod}",
+            progress_callback=progress_callback
+        )
 
         return {
             'codigo': hist['codigo'],

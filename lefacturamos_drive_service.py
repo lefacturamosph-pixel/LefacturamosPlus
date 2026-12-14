@@ -624,10 +624,19 @@ def buscar_directorio_mes(codigo: str, anio: int, mes: str) -> Optional[Path]:
     return None
 
 def buscar_archivo_disco(edificio: str, anio: str, mes: str, archivo: str) -> Optional[Path]:
-    edif = str(edificio).replace("cj_", "").strip()
-    anio_str = str(anio).strip()
-    mes_str = str(mes).upper().strip()
-    
+    from lefacturamos_security import sanitizar_segmento_ruta, validar_path_dentro_de_raices
+
+    try:
+        edif = sanitizar_segmento_ruta(str(edificio).replace("cj_", "").strip())
+        anio_str = sanitizar_segmento_ruta(str(anio).strip())
+        mes_str = sanitizar_segmento_ruta(str(mes).upper().strip())
+        archivo_clean = sanitizar_segmento_ruta(str(archivo).strip())
+    except ValueError:
+        return None
+
+    archivo = archivo_clean
+    raices_permitidas = [REPO_DRIVE_PATH, DBPLUS_LOCAL_PATH, *GOOGLE_DRIVE_CANDIDATES]
+
     # 1. Chequeo de rutas directas
     candidatos = [
         REPO_DRIVE_PATH / edif / anio_str / mes_str / archivo,
@@ -649,7 +658,7 @@ def buscar_archivo_disco(edificio: str, anio: str, mes: str, archivo: str) -> Op
         REPO_DRIVE_PATH / edif.zfill(4) / archivo,
     ])
     for c in candidatos:
-        if c.exists() and c.is_file():
+        if c.exists() and c.is_file() and validar_path_dentro_de_raices(c, raices_permitidas):
             return c
 
     # 2. Busqueda insensible a mayusculas, espacios, tildes y signos de puntuacion (. - _)

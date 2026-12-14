@@ -2,16 +2,36 @@
 __pycache__/
 *.py[cod]
 *$py.class
-*.env
 venv/
 .venv/
 
-# Binarios y temporales
+# Secretos, credenciales y variables de entorno
+.env
+*.env
+.jwt_secret_key
+credentials.json
+token*.json
+gestor_correos/.env
+kitchen_designer_ai/.env
+
+# Bases de datos y archivos contables de clientes
+*.db
+*.DBF
+*.dbf
+
+# Binarios, compilaciones y temporales
+build/
+dist/
+backup_email_exes/
 cloudflared.exe
+*.exe
 *.apk
 *.idsig
+hs_err_pid*.log
 scratch/
+scratch_*.txt
 data/cache_pdf/
+portal_lefacturamos_com/
 
 # Android build cache
 android/app/build/

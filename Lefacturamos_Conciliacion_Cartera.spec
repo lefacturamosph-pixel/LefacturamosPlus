@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['c:/Users/CARLOS/LefacturamosApp/conciliador_cartera/main.py'],
+    ['conciliador_cartera/main.py'],
     pathex=[],
     binaries=[],
-    datas=[('c:/Users/CARLOS/LefacturamosApp/conciliador_cartera/app_icon.ico', '.')],
+    datas=[('conciliador_cartera/app_icon.ico', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['c:/Users/CARLOS/LefacturamosApp/conciliador_cartera/app_icon.ico'],
+    icon=['conciliador_cartera/app_icon.ico'],
 )

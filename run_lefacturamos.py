@@ -59,11 +59,14 @@ def compilar_apk_android():
     os.environ["JAVA_HOME"] = r"C:\Program Files\Android\Android Studio\jbr"
     os.environ["PATH"] = os.environ["JAVA_HOME"] + r"\bin;" + os.environ["PATH"]
     
-    subprocess.run(["npx", "cap", "sync", "android"], shell=True)
+    import shutil
+    npx_bin = shutil.which("npx") or "npx.cmd"
+    subprocess.run([npx_bin, "cap", "sync", "android"], check=False)
     
     android_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android")
     print(f"[*] Ejecutando Gradle en {android_dir}...")
-    res = subprocess.run([os.path.join(android_dir, "gradlew.bat"), "assembleDebug"], cwd=android_dir, shell=True)
+    gradlew_bin = os.path.join(android_dir, "gradlew.bat")
+    res = subprocess.run(["cmd", "/c", gradlew_bin, "assembleDebug"], cwd=android_dir, check=False)
     if res.returncode == 0:
         apk_src = os.path.join(android_dir, "app", "build", "outputs", "apk", "debug", "app-debug.apk")
         apk_dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), "LEFACTURAMOS_Android_v4.apk")

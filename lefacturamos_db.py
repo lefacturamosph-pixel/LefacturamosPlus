@@ -457,18 +457,151 @@ def inicializar_base_datos():
     );
     """)
 
-        # Migración de columnas de pasarelas
-    try:
-        cursor.execute("ALTER TABLE conjuntos ADD COLUMN wompi_integrity_key TEXT;")
-    except Exception:
-        pass
+    # 19. Sesiones JWT revocadas (Logout seguro en servidor)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS sesiones_revocadas (
+        jti TEXT PRIMARY KEY,
+        usuario TEXT,
+        exp INTEGER,
+        revocado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
+    # 20. Asignación Multi-Edificio por Administrador (Aislamiento estricto)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS admin_edificios (
+        usuario_id TEXT NOT NULL,
+        edificio_codigo TEXT NOT NULL,
+        creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (usuario_id, edificio_codigo),
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    );
+    """)
+
+    # Migración de columnas de seguridad en usuarios y pasarelas
+    for stmt in [
+        "ALTER TABLE conjuntos ADD COLUMN wompi_integrity_key TEXT;",
+        "ALTER TABLE usuarios ADD COLUMN cedula TEXT;",
+    ]:
+        try:
+            cursor.execute(stmt)
+        except Exception:
+            pass
 
     conn.commit()
     conn.close()
     print("[OK] Base de datos de LEFACTURAMOS inicializada exitosamente.")
 
+
 def hash_pw(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    from lefacturamos_security import hash_password_secure
+    return hash_password_secure(password)
+
+
+def asegurar_administradores_seguros(conn):
+    """
+    Migra y asegura cuentas de administradores con PBKDF2 y su relación
+    estricta de edificios autorizados en `admin_edificios`.
+    """
+    cursor = conn.cursor()
+
+    # Si hay SUPERADMIN_PASSWORD definida en entorno, actualizar clave del superadmin
+    sa_env_pw = os.environ.get("SUPERADMIN_PASSWORD", "").strip()
+    if sa_env_pw:
+        cursor.execute(
+            "UPDATE usuarios SET password_hash = ? WHERE rol = 'superadmin' AND username = 'superadmin'",
+            (hash_pw(sa_env_pw),),
+        )
+
+    # Directorio inicial de administradores reales (solo se insertan si no existen)
+    admins_base = [
+        ("1111111", "JORGE - DANIELA", "0361", ["0361", "0362", "0380", "0381", "0382"], "vital@vitalsas.co", "Admin123*"),
+        ("79845120", "Carlos Alberto Gómez", "0950", ["0950", "4160", "4901", "5304", "7480", "0127", "0202", "4159"], "admin0950@lefacturamos.com", "Admin123*"),
+        ("71234567", "Javier Mauricio Pérez Mesa", "4160", ["4160", "0127", "0202"], "javierperezadmon@gmail.com", "Admin123*"),
+        ("42772924", "SOFIA JIMENEZ / CAMILO", "4901", ["4901"], "admonedificioroblealto@gmail.com", "sofia1309"),
+        ("32456789", "Fanny Jiménez", "5304", ["5304"], "valladosdegratamira@lefacturamos.com", "Admin123*"),
+        ("43567890", "Clara Inés Guzmán", "7480", ["7480"], "edificiomanchesteraptos@gmail.com", "Admin123*"),
+        ("1017123456", "Jennifer Betancourt", "0127", ["0127"], "administracion@class48.com", "Admin123*"),
+        ("43890123", "Beatriz Ospina", "0202", ["0202"], "admin0202@lefacturamos.com", "Admin123*"),
+        ("71336904", "Jorge Humberto Ortiz", "0361", ["0361", "0362", "0380", "0381", "0382"], "administrativa@vitalsas.co", "Admin123*"),
+        ("3207045217", "Yeferson Gómez", "0950", ["0950", "4901", "4160"], "admin0950b@lefacturamos.com", "Admin123*"),
+    ]
+
+    for cedula, nombre, cod_principal, edificios, email, pw_inicial in admins_base:
+        uid = f"usr_adm_cc_{cedula}"
+        row = cursor.execute(
+            "SELECT id FROM usuarios WHERE id = ? OR username = ? OR cedula = ?",
+            (uid, cedula, cedula),
+        ).fetchone()
+        if not row:
+            cursor.execute(
+                """
+                INSERT INTO usuarios (id, conjunto_id, username, cedula, password_hash, nombre_completo, email, rol, activo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', 1)
+                """,
+                (uid, f"cj_{cod_principal}", cedula, cedula, hash_pw(pw_inicial), nombre, email),
+            )
+            target_uid = uid
+        else:
+            target_uid = row["id"]
+            cursor.execute("UPDATE usuarios SET cedula = COALESCE(cedula, ?) WHERE id = ?", (cedula, target_uid))
+
+        for ed in edificios:
+            cursor.execute(
+                "INSERT OR IGNORE INTO admin_edificios (usuario_id, edificio_codigo) VALUES (?, ?)",
+                (target_uid, str(ed).strip()),
+            )
+
+    # Asegurar que los usuarios admin clásicos (admin7480, admin4901, etc.) también tengan su edificio en admin_edificios
+    for u in cursor.execute("SELECT id, conjunto_id FROM usuarios WHERE rol = 'admin' AND conjunto_id IS NOT NULL").fetchall():
+        cod = str(u["conjunto_id"]).replace("cj_", "").strip()
+        if cod:
+            cursor.execute(
+                "INSERT OR IGNORE INTO admin_edificios (usuario_id, edificio_codigo) VALUES (?, ?)",
+                (u["id"], cod),
+            )
+
+    # Sincronizar administradores definidos en la tabla conjuntos (codigo_admin)
+    for cj in cursor.execute("SELECT id, codigo, administrador, codigo_admin, password_admin, email FROM conjuntos").fetchall():
+        cod_adm = str(cj["codigo_admin"] or "").strip()
+        cod_edif = str(cj["codigo"] or "").strip()
+        if not cod_adm or not cod_edif:
+            continue
+        ced_clean = "".join(ch for ch in cod_adm if ch.isalnum())
+        row = cursor.execute(
+            "SELECT id FROM usuarios WHERE username = ? OR cedula = ?",
+            (ced_clean, ced_clean),
+        ).fetchone()
+        if not row:
+            uid = f"usr_adm_{ced_clean}"
+            pw_init = str(cj["password_admin"] or "").strip() or f"Lf{cod_edif}*2026"
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO usuarios (id, conjunto_id, username, cedula, password_hash, nombre_completo, email, rol, activo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', 1)
+                """,
+                (
+                    uid,
+                    cj["id"],
+                    ced_clean,
+                    ced_clean,
+                    hash_pw(pw_init),
+                    cj["administrador"] or f"Administración {cod_edif}",
+                    cj["email"] or f"admin{cod_edif}@lefacturamos.com",
+                ),
+            )
+            cursor.execute(
+                "INSERT OR IGNORE INTO admin_edificios (usuario_id, edificio_codigo) VALUES (?, ?)",
+                (uid, cod_edif),
+            )
+        else:
+            cursor.execute(
+                "INSERT OR IGNORE INTO admin_edificios (usuario_id, edificio_codigo) VALUES (?, ?)",
+                (row["id"], cod_edif),
+            )
+
+    conn.commit()
+
 
 def sembrar_datos_iniciales():
     """Siembra los edificios reales detectados (7480 Manchester, 2609 Sauces), usuarios, zonas, Ley 675, etc."""
@@ -481,6 +614,7 @@ def sembrar_datos_iniciales():
         cursor.execute("SELECT COUNT(*) as c FROM ley_675")
         if cursor.fetchone()["c"] < 20:
             sembrar_ley_675(conn)
+        asegurar_administradores_seguros(conn)
         conn.close()
         return
 
@@ -763,6 +897,7 @@ def sembrar_datos_iniciales():
 
     # Sembrar Compendio de Subíndices de Resolución de la Ley 675 de 2001
     sembrar_ley_675(conn)
+    asegurar_administradores_seguros(conn)
 
     conn.commit()
     conn.close()

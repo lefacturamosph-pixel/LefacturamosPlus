@@ -82,7 +82,7 @@ from typing import Dict, List, Any, Optional
 
 
 
-from fastapi import FastAPI, HTTPException, Query, Body, Header, UploadFile, File, Depends, status
+from fastapi import FastAPI, HTTPException, Query, Body, Header, UploadFile, File, Form, Depends, status, Request
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -95,6 +95,23 @@ from pydantic import BaseModel, Field
 
 
 from lefacturamos_db import get_db_connection, hash_pw, inicializar_base_datos, sembrar_datos_iniciales
+from lefacturamos_security import (
+    verify_password_secure,
+    hash_password_secure,
+    create_access_token,
+    decode_access_token,
+    create_signed_share_params,
+    verify_signed_share_params,
+    normalizar_codigo_edificio,
+    normalizar_apto,
+    aptos_equivalentes,
+    usuario_tiene_acceso_edificio,
+    archivo_pertenece_a_residente,
+    sanitizar_segmento_ruta,
+    check_login_rate_limit,
+    record_failed_login,
+    clear_failed_logins,
+)
 
 
 
@@ -104,7 +121,17 @@ inicializar_base_datos()
 
 sembrar_datos_iniciales()
 
+IS_PRODUCTION = os.environ.get("ENVIRONMENT", "development").strip().lower() in ("production", "prod")
 
+_DEFAULT_ORIGINS = [
+    "https://administradoreslefacturamos.onrender.com",
+    "https://lefacturamos.com",
+    "https://www.lefacturamos.com",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+_env_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+ALLOWED_ORIGINS = list(dict.fromkeys(_DEFAULT_ORIGINS + _env_origins))
 
 app = FastAPI(
 
@@ -112,7 +139,13 @@ app = FastAPI(
 
     description="API REST Backend Multi-Conjunto en Python para Windows, Android e iOS.",
 
-    version="4.0.0"
+    version="4.1.0",
+
+    docs_url=None if IS_PRODUCTION else "/docs",
+
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
 
 )
 
@@ -122,13 +155,13 @@ app.add_middleware(
 
     CORSMiddleware,
 
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
 
     allow_credentials=True,
 
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
 
 )
 
@@ -155,25 +188,210 @@ NO_CACHE_HEADERS = {
 }
 
 @app.middleware("http")
-async def add_no_cache_headers(request, call_next):
+async def add_security_and_cache_headers(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     if path == "/" or path.endswith(".html") or path.endswith(".js"):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
+    # Cabeceras de endurecimiento HTTP (lefacturamos.com)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=()")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
+
+# ==============================================================================
+# DEPENDENCIAS CENTRALES DE AUTENTICACIÓN, AUTORIZACIÓN Y AUDITORÍA
+# ==============================================================================
+
+def _obtener_ip_cliente(request: Optional[Request]) -> str:
+    if not request:
+        return "unknown"
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def registrar_auditoria_evento(
+    accion: str,
+    modulo: str,
+    detalle: str,
+    conjunto_id: Optional[str] = None,
+    usuario: Optional[str] = None,
+    rol: Optional[str] = None,
+    ip_origen: Optional[str] = None,
+) -> None:
+    try:
+        conn = get_db_connection()
+        conn.execute(
+            """
+            INSERT INTO log_auditoria (conjunto_id, usuario, rol, accion, modulo, detalle, ip_origen)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (conjunto_id, usuario or "anon", rol or "anon", accion, modulo, detalle, ip_origen or ""),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def _extraer_token_request(request: Request, authorization: Optional[str] = None) -> Optional[str]:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization.split(" ", 1)[1].strip()
+    q_token = request.query_params.get("token")
+    if q_token:
+        return q_token.strip()
+    return None
+
+
+def _validar_jwt_no_revocado(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not token:
+        return None
+    payload = decode_access_token(token)
+    if not payload:
+        return None
+    jti = payload.get("jti")
+    if jti:
+        conn = get_db_connection()
+        rev = conn.execute("SELECT 1 FROM sesiones_revocadas WHERE jti = ?", (jti,)).fetchone()
+        conn.close()
+        if rev:
+            return None
+    return payload
+
+
+def get_current_user(
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    token = _extraer_token_request(request, authorization)
+    payload = _validar_jwt_no_revocado(token)
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sesión no válida o expirada. Inicie sesión nuevamente.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload
+
+
+def get_optional_user(
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+) -> Optional[Dict[str, Any]]:
+    token = _extraer_token_request(request, authorization)
+    return _validar_jwt_no_revocado(token)
+
+
+def require_superadmin(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    if user.get("rol") != "superadmin":
+        registrar_auditoria_evento(
+            "ACCESO_DENEGADO", "Seguridad",
+            f"Intento de acceso a ruta de Superadministrador por {user.get('username')}",
+            user.get("conjunto_id"), user.get("username"), user.get("rol"),
+        )
+        raise HTTPException(status_code=403, detail="Permiso denegado: solo Superadministrador.")
+    return user
+
+
+def require_admin_or_superadmin(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    if user.get("rol") not in ("superadmin", "admin"):
+        raise HTTPException(status_code=403, detail="Permiso denegado: requiere perfil Administrador o Superadministrador.")
+    return user
+
+
+def verificar_acceso_edificio(
+    user: Dict[str, Any],
+    codigo_edificio: str,
+    permitir_residente: bool = False,
+    apto_solicitado: Optional[str] = None,
+    permitir_porteria: bool = False,
+    request: Optional[Request] = None,
+) -> str:
+    """
+    Valida aislamiento estricto multi-conjunto. Retorna el código limpio del edificio.
+    """
+    cod_clean = normalizar_codigo_edificio(codigo_edificio)
+    rol = str(user.get("rol", "")).lower()
+
+    if rol == "superadmin":
+        return cod_clean
+
+    if not usuario_tiene_acceso_edificio(user, cod_clean):
+        registrar_auditoria_evento(
+            "ACCESO_DENEGADO_EDIFICIO",
+            "Seguridad Multi-Conjunto",
+            f"Usuario {user.get('username')} ({rol}) intentó acceder al edificio {cod_clean} sin autorización",
+            user.get("conjunto_id"),
+            user.get("username"),
+            rol,
+            _obtener_ip_cliente(request),
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso denegado: no tiene autorización para consultar información de esta copropiedad.",
+        )
+
+    if rol == "admin":
+        return cod_clean
+
+    if rol == "porteria":
+        if not permitir_porteria:
+            raise HTTPException(status_code=403, detail="Acceso denegado para perfil Portería.")
+        return cod_clean
+
+    if rol == "residente":
+        if not permitir_residente:
+            raise HTTPException(status_code=403, detail="Acceso reservado exclusivamente para Administración.")
+        # Verificar que el conjunto no esté bloqueado/suspendido
+        conn = get_db_connection()
+        cj = conn.execute(
+            "SELECT activo FROM conjuntos WHERE codigo = ? OR id = ?",
+            (cod_clean, f"cj_{cod_clean}"),
+        ).fetchone()
+        conn.close()
+        if cj and cj["activo"] == 0:
+            raise HTTPException(
+                status_code=403,
+                detail="SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION",
+            )
+        if apto_solicitado is not None:
+            if not aptos_equivalentes(user.get("apto"), apto_solicitado):
+                registrar_auditoria_evento(
+                    "ACCESO_DENEGADO_UNIDAD",
+                    "Seguridad Multi-Conjunto",
+                    f"Residente apto {user.get('apto')} intentó consultar unidad {apto_solicitado} en edificio {cod_clean}",
+                    f"cj_{cod_clean}",
+                    user.get("username"),
+                    rol,
+                    _obtener_ip_cliente(request),
+                )
+                raise HTTPException(
+                    status_code=403,
+                    detail="Acceso denegado: solo puede consultar la información de su propia unidad.",
+                )
+        return cod_clean
+
+    raise HTTPException(status_code=403, detail="Rol no autorizado.")
+
 @app.get("/")
+@app.get("/index.html")
 def serve_index_root():
     if os.path.exists("./www/index.html"):
         return FileResponse("./www/index.html", headers=NO_CACHE_HEADERS)
-    return {"app": "LEFACTURAMOS PH", "version": "4.0.0"}
+    return {"app": "LEFACTURAMOS PH", "version": "4.1.0"}
 
 @app.get("/parqueaderos")
 def serve_parqueaderos_direct():
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url="/#parqueaderos", status_code=302)
+    return RedirectResponse(url="/", status_code=302)
 
 @app.get("/superadmin")
 @app.get("/superadmin/")
@@ -190,12 +408,12 @@ def serve_superadmin_app_js():
 @app.get("/admin")
 def serve_admin_direct():
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url="/?rol=admin")
+    return RedirectResponse(url="/")
 
 @app.get("/porteria")
 def serve_porteria_direct():
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url="/?rol=porteria")
+    return RedirectResponse(url="/")
 
 @app.get("/app.js")
 def serve_app_js_root():
@@ -217,6 +435,23 @@ class LoginRequest(BaseModel):
     password: str
 
     conjunto_codigo: Optional[str] = None # Para admins o residentes
+
+    rol: Optional[str] = None # superadmin, admin, residente, porteria
+
+
+class CambiarPasswordRequest(BaseModel):
+    password_actual: str
+    password_nueva: str
+
+
+class AdminUpsertRequest(BaseModel):
+    cedula: str
+    nombre_completo: str
+    email: Optional[str] = ""
+    telefono: Optional[str] = ""
+    password: Optional[str] = None
+    edificios: List[str] = Field(default_factory=list)
+    activo: bool = True
 
 
 
@@ -591,203 +826,525 @@ class PagoProveedorRequest(BaseModel):
 
 
 # ==============================================================================
-
-# 1. AUTENTICACIÓN Y ROLES
-
+# 1. AUTENTICACIÓN, SESIONES JWT Y GESTIÓN SEGURA DE ADMINISTRADORES
 # ==============================================================================
 
+def _obtener_edificios_usuario(conn, user_id: str, conjunto_id: Optional[str]) -> List[str]:
+    rows = conn.execute(
+        "SELECT edificio_codigo FROM admin_edificios WHERE usuario_id = ? ORDER BY edificio_codigo ASC",
+        (user_id,),
+    ).fetchall()
+    edifs = [normalizar_codigo_edificio(r["edificio_codigo"]) for r in rows if r["edificio_codigo"]]
+    if conjunto_id:
+        c_norm = normalizar_codigo_edificio(conjunto_id)
+        if c_norm and c_norm not in edifs:
+            edifs.insert(0, c_norm)
+    return list(dict.fromkeys(edifs))
+
+
+def _sanitizar_conjunto_dict(conj: Optional[Dict[str, Any]], incluir_secretos: bool = False) -> Optional[Dict[str, Any]]:
+    if not conj:
+        return None
+    d = dict(conj)
+    if not incluir_secretos:
+        for k in ("password_admin", "wompi_private_key", "wompi_integrity_key", "bold_api_key", "clave_porteria"):
+            d.pop(k, None)
+    return d
+
+
 @app.post("/api/auth/login")
+def login(request_body: LoginRequest, req: Request):
+    """Autenticación segura en servidor con PBKDF2, JWT HS256, Rate Limiting y Auditoría."""
+    client_ip = _obtener_ip_cliente(req)
+    raw_user = (request_body.username or "").strip()
+    raw_pass = (request_body.password or "").strip()
+    rol_solicitado = (request_body.rol or "").strip().lower()
+    cod_edif_req = normalizar_codigo_edificio(request_body.conjunto_codigo)
 
-def login(request: LoginRequest):
+    if not raw_user or not raw_pass:
+        raise HTTPException(status_code=400, detail="Debe ingresar usuario y contraseña.")
 
-    """Autentica a Superadministradores, Administradores, Residentes y Portería"""
+    # Portal exclusivo para Administradores y Superadministrador
+    if rol_solicitado and rol_solicitado not in ("admin", "superadmin"):
+        registrar_auditoria_evento(
+            "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
+            f"Intento de ingreso con perfil '{rol_solicitado}' bloqueado (portal exclusivo Administración/Superadmin)",
+            f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, rol_solicitado, client_ip,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso denegado: este portal es exclusivo para Administradores y Superadministrador.",
+        )
+
+    # 1. Verificar protección contra fuerza bruta
+    permitido, segundos_espera = check_login_rate_limit(client_ip, raw_user)
+    if not permitido:
+        registrar_auditoria_evento(
+            "LOGIN_BLOQUEADO", "Autenticación",
+            f"Bloqueo temporal por múltiples intentos fallidos para '{raw_user}'",
+            f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, rol_solicitado or "desconocido", client_ip,
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=f"Demasiados intentos fallidos. Intente nuevamente en {segundos_espera} segundos.",
+        )
 
     conn = get_db_connection()
+    user_row = None
+    cedula_clean = re.sub(r"[^0-9a-zA-Z]", "", raw_user)
 
-    user_row = conn.execute("SELECT * FROM usuarios WHERE username = ?", (request.username,)).fetchone()
-
-    
+    if rol_solicitado == "superadmin" or raw_user.lower() == "superadmin":
+        user_row = conn.execute(
+            "SELECT * FROM usuarios WHERE username = 'superadmin' AND rol = 'superadmin'"
+        ).fetchone()
+    else:
+        user_row = conn.execute(
+            "SELECT * FROM usuarios WHERE rol IN ('admin', 'superadmin') AND (username = ? OR cedula = ? OR username = ?)",
+            (raw_user, cedula_clean, cedula_clean),
+        ).fetchone()
+        if not user_row and cod_edif_req:
+            user_row = conn.execute(
+                "SELECT * FROM usuarios WHERE rol = 'admin' AND conjunto_id = ?",
+                (f"cj_{cod_edif_req}",),
+            ).fetchone()
 
     if not user_row:
-        conj_c = conn.execute("SELECT id FROM conjuntos WHERE codigo_admin = ? OR codigo = ? OR id = ?", (request.username, request.conjunto_codigo or request.username, f"cj_{request.conjunto_codigo or request.username}")).fetchone()
-        if conj_c:
-            user_row = conn.execute("SELECT * FROM usuarios WHERE conjunto_id = ? AND rol = 'admin'", (conj_c["id"],)).fetchone()
-
-    if not user_row:
+        # Verificar si intentaron ingresar con un usuario de residente o portería
+        otro_row = conn.execute(
+            "SELECT rol FROM usuarios WHERE username = ? OR cedula = ?",
+            (raw_user, cedula_clean),
+        ).fetchone()
+        if otro_row and otro_row["rol"] not in ("admin", "superadmin"):
+            registrar_auditoria_evento(
+                "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
+                f"Intento de ingreso de usuario '{raw_user}' con perfil '{otro_row['rol']}' bloqueado",
+                f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, otro_row["rol"], client_ip,
+            )
+            conn.close()
+            raise HTTPException(
+                status_code=403,
+                detail="Acceso denegado: este portal es exclusivo para Administradores y Superadministrador.",
+            )
+        record_failed_login(client_ip, raw_user)
+        registrar_auditoria_evento(
+            "LOGIN_FALLIDO", "Autenticación",
+            f"Usuario no encontrado: '{raw_user}' (rol={rol_solicitado or 'admin'})",
+            f"cj_{cod_edif_req}" if cod_edif_req else None, raw_user, rol_solicitado or "admin", client_ip,
+        )
         conn.close()
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
 
-    pw_hash = hash_pw(request.password)
-    is_valid = (user_row["password_hash"] == pw_hash)
+    if user_row["rol"] not in ("admin", "superadmin"):
+        registrar_auditoria_evento(
+            "LOGIN_ROL_NO_AUTORIZADO", "Autenticación",
+            f"Perfil '{user_row['rol']}' bloqueado en portal exclusivo de Administración",
+            user_row["conjunto_id"], user_row["username"], user_row["rol"], client_ip,
+        )
+        conn.close()
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso denegado: este portal es exclusivo para Administradores y Superadministrador.",
+        )
 
-    if not is_valid and user_row["rol"] == "admin":
-        conj_a = conn.execute("SELECT codigo, password_admin, codigo_admin FROM conjuntos WHERE id = ?", (user_row["conjunto_id"],)).fetchone() if user_row["conjunto_id"] else None
-        if conj_a:
-            p_adm = conj_a["password_admin"]
-            c_adm = conj_a["codigo_admin"]
-            if (p_adm and request.password == p_adm) or (c_adm and request.password == c_adm) or request.password in ("Admin123*", f"Admin{conj_a['codigo']}", "4901", "4160", "sofia1309"):
-                is_valid = True
+    if user_row["activo"] == 0:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Esta cuenta de usuario se encuentra inactiva. Contacte al Superadministrador.")
 
-    if not is_valid and user_row["rol"] == "porteria":
+    if rol_solicitado and user_row["rol"] != rol_solicitado and user_row["rol"] != "superadmin":
+        record_failed_login(client_ip, raw_user)
+        conn.close()
+        raise HTTPException(status_code=403, detail="El usuario no corresponde al perfil seleccionado.")
 
-        conj_p = conn.execute("SELECT clave_porteria FROM conjuntos WHERE id = ?", (user_row["conjunto_id"],)).fetchone() if user_row["conjunto_id"] else None
-
-        if (conj_p and conj_p["clave_porteria"] and conj_p["clave_porteria"] == request.password) or request.password in ("porteria", "Porteria123*"):
-
+    is_valid, needs_rehash = verify_password_secure(raw_pass, user_row["password_hash"])
+    if not is_valid and user_row["rol"] == "superadmin":
+        sa_env = os.environ.get("SUPERADMIN_PASSWORD", "").strip()
+        if sa_env and hmac.compare_digest(raw_pass, sa_env):
             is_valid = True
-
-
+            needs_rehash = True
 
     if not is_valid:
-
+        bloqueado = record_failed_login(client_ip, raw_user)
+        registrar_auditoria_evento(
+            "LOGIN_BLOQUEADO" if bloqueado else "LOGIN_FALLIDO",
+            "Autenticación",
+            f"Contraseña inválida para '{user_row['username']}'",
+            user_row["conjunto_id"], user_row["username"], user_row["rol"], client_ip,
+        )
         conn.close()
-
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
 
-    
+    # Migración automática de hash legado SHA-256 a PBKDF2-HMAC-SHA256
+    if needs_rehash:
+        conn.execute(
+            "UPDATE usuarios SET password_hash = ? WHERE id = ?",
+            (hash_password_secure(raw_pass), user_row["id"]),
+        )
 
-    # Validar que si es admin o residente, pertenezca al conjunto si se proporcionó código
+    edificios_autorizados = _obtener_edificios_usuario(conn, user_row["id"], user_row["conjunto_id"])
 
+    # Validar pertenencia al conjunto si se especificó
     conjunto_data = None
+    target_cj_id = user_row["conjunto_id"]
+    if cod_edif_req and user_row["rol"] != "superadmin":
+        if cod_edif_req not in edificios_autorizados and normalizar_codigo_edificio(target_cj_id) != cod_edif_req:
+            conn.close()
+            raise HTTPException(status_code=403, detail="El usuario no tiene autorización para la copropiedad especificada.")
+        target_cj_id = f"cj_{cod_edif_req}"
 
-    if user_row["conjunto_id"]:
-
-        conj_row = conn.execute("SELECT * FROM conjuntos WHERE id = ?", (user_row["conjunto_id"],)).fetchone()
-
+    if target_cj_id:
+        conj_row = conn.execute(
+            "SELECT * FROM conjuntos WHERE id = ? OR codigo = ?",
+            (target_cj_id, normalizar_codigo_edificio(target_cj_id)),
+        ).fetchone()
         if conj_row:
-
-            conjunto_data = dict(conj_row)
-
-            if request.conjunto_codigo and conj_row["codigo"] != request.conjunto_codigo:
-
-                conn.close()
-
-                raise HTTPException(status_code=403, detail="El usuario no pertenece a la copropiedad especificada")
-
-            # Si es copropietario/residente y la administración está suspendida por no estar a paz y salvo con Lefacturamos
+            conjunto_data = _sanitizar_conjunto_dict(dict(conj_row), incluir_secretos=(user_row["rol"] == "superadmin"))
             if user_row["rol"] == "residente" and conj_row["activo"] == 0:
                 conn.close()
-                raise HTTPException(status_code=403, detail="SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION")
-
-
-
-    # Si es residente, obtener datos de su apartamento
+                raise HTTPException(
+                    status_code=403,
+                    detail="SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION",
+                )
 
     unidad_data = None
-
+    apto_claim = None
     if user_row["unidad_id"]:
-
         u_row = conn.execute("SELECT * FROM unidades WHERE id = ?", (user_row["unidad_id"],)).fetchone()
-
         if u_row:
-
             unidad_data = dict(u_row)
-
-
-
-    # Actualizar último acceso
+            apto_claim = u_row["numero_unidad"]
 
     conn.execute("UPDATE usuarios SET ultimo_acceso = ? WHERE id = ?", (datetime.now().isoformat(), user_row["id"]))
-
-    
-
-    # Registrar auditoría
-
-    conn.execute("""
-
-    INSERT INTO log_auditoria (conjunto_id, usuario, rol, accion, modulo, detalle)
-
-    VALUES (?, ?, ?, 'LOGIN_EXITOSO', 'Autenticación', 'Inicio de sesión verificado')
-
-    """, (user_row["conjunto_id"], user_row["username"], user_row["rol"]))
-
-    
-
+    conn.execute(
+        """
+        INSERT INTO log_auditoria (conjunto_id, usuario, rol, accion, modulo, detalle, ip_origen)
+        VALUES (?, ?, ?, 'LOGIN_EXITOSO', 'Autenticación', 'Inicio de sesión verificado con JWT', ?)
+        """,
+        (target_cj_id, user_row["username"], user_row["rol"], client_ip),
+    )
     conn.commit()
-
     conn.close()
 
+    clear_failed_logins(client_ip, raw_user)
 
-
-    # Generar token de sesión
-
-    token = f"lf_token_{uuid.uuid4().hex}"
-
-    
+    token = create_access_token(
+        user_id=user_row["id"],
+        username=user_row["username"],
+        rol=user_row["rol"],
+        conjunto_id=target_cj_id,
+        edificios_autorizados=edificios_autorizados,
+        unidad_id=user_row["unidad_id"],
+        apto=apto_claim,
+        nombre_completo=user_row["nombre_completo"],
+    )
 
     return {
-
         "status": "success",
-
         "token": token,
-
         "usuario": {
-
             "id": user_row["id"],
-
             "username": user_row["username"],
-
+            "cedula": user_row["cedula"] if "cedula" in user_row.keys() else None,
             "nombre_completo": user_row["nombre_completo"],
-
             "email": user_row["email"],
-
             "rol": user_row["rol"],
-
-            "conjunto_id": user_row["conjunto_id"]
-
+            "conjunto_id": target_cj_id,
+            "edificios_autorizados": edificios_autorizados,
+            "apto": apto_claim,
         },
-
         "conjunto": conjunto_data,
-
         "unidad": unidad_data,
-
-        "mensaje": f"Bienvenido a LEFACTURAMOS, {user_row['nombre_completo']}"
-
+        "mensaje": f"Bienvenido a LEFACTURAMOS, {user_row['nombre_completo']}",
     }
 
+
+@app.get("/api/auth/me")
+def obtener_sesion_actual(user: Dict[str, Any] = Depends(get_current_user)):
+    """Valida el JWT vigente y retorna el perfil y los edificios autorizados."""
+    return {
+        "status": "success",
+        "usuario": {
+            "id": user.get("sub"),
+            "username": user.get("username"),
+            "nombre_completo": user.get("nombre"),
+            "rol": user.get("rol"),
+            "conjunto_id": user.get("conjunto_id"),
+            "edificios_autorizados": user.get("edificios") or [],
+            "apto": user.get("apto"),
+        },
+    }
+
+
+@app.post("/api/auth/logout")
+def cerrar_sesion_segura(req: Request, user: Dict[str, Any] = Depends(get_current_user)):
+    """Revoca inmediatamente el token JWT actual en la base de datos."""
+    jti = user.get("jti")
+    if jti:
+        conn = get_db_connection()
+        conn.execute(
+            "INSERT OR IGNORE INTO sesiones_revocadas (jti, usuario, exp) VALUES (?, ?, ?)",
+            (jti, user.get("username"), int(user.get("exp", 0))),
+        )
+        conn.commit()
+        conn.close()
+    registrar_auditoria_evento(
+        "LOGOUT", "Autenticación", "Cierre de sesión y revocación de token JWT",
+        user.get("conjunto_id"), user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+    )
+    return {"status": "success", "mensaje": "Sesión cerrada de forma segura."}
+
+
+@app.post("/api/auth/cambiar-password")
+def cambiar_password_propia(
+    body: CambiarPasswordRequest,
+    req: Request,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    """Permite al usuario autenticado cambiar su propia contraseña de forma segura."""
+    if len((body.password_nueva or "").strip()) < 8:
+        raise HTTPException(status_code=400, detail="La nueva contraseña debe tener al menos 8 caracteres.")
+    conn = get_db_connection()
+    u_row = conn.execute("SELECT * FROM usuarios WHERE id = ?", (user.get("sub"),)).fetchone()
+    if not u_row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    ok, _ = verify_password_secure(body.password_actual, u_row["password_hash"])
+    if not ok:
+        conn.close()
+        raise HTTPException(status_code=401, detail="La contraseña actual no es correcta.")
+    conn.execute(
+        "UPDATE usuarios SET password_hash = ? WHERE id = ?",
+        (hash_password_secure(body.password_nueva.strip()), u_row["id"]),
+    )
+    conn.commit()
+    conn.close()
+    registrar_auditoria_evento(
+        "CAMBIO_PASSWORD", "Seguridad", "El usuario actualizó su contraseña",
+        user.get("conjunto_id"), user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+    )
+    return {"status": "success", "mensaje": "Contraseña actualizada exitosamente."}
+
+
+@app.get("/api/superadmin/administradores")
+def listar_administradores_seguros(user: Dict[str, Any] = Depends(require_superadmin)):
+    """Lista todos los administradores registrados y sus edificios autorizados (solo Superadmin)."""
+    conn = get_db_connection()
+    rows = conn.execute(
+        "SELECT id, conjunto_id, username, cedula, nombre_completo, email, telefono, rol, activo, ultimo_acceso, creado_en FROM usuarios WHERE rol = 'admin' ORDER BY nombre_completo ASC"
+    ).fetchall()
+    resultado = []
+    for r in rows:
+        item = dict(r)
+        item["edificios"] = _obtener_edificios_usuario(conn, r["id"], r["conjunto_id"])
+        resultado.append(item)
+    conn.close()
+    return {"total": len(resultado), "administradores": resultado}
+
+
+@app.get("/api/superadmin/actividad-administradores")
+def monitor_actividad_administradores(
+    edificio: Optional[str] = None,
+    usuario: Optional[str] = None,
+    accion: Optional[str] = None,
+    limite: int = 150,
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
+    """
+    Monitor en tiempo real para que el Superadministrador supervise exactamente qué hacen
+    todos los administradores: accesos, informes descargados, facturas/recibos de copropietarios,
+    consultas y exportaciones del Extractor Histórico, y alertas de seguridad.
+    """
+    conn = get_db_connection()
+    lim = max(10, min(int(limite or 150), 500))
+
+    # 1. Lista de administradores con último acceso y conteo de acciones
+    admins_rows = conn.execute(
+        "SELECT id, conjunto_id, username, cedula, nombre_completo, email, activo, ultimo_acceso FROM usuarios WHERE rol = 'admin' ORDER BY ultimo_acceso DESC, nombre_completo ASC"
+    ).fetchall()
+    admins_list = []
+    for a in admins_rows:
+        edifs = _obtener_edificios_usuario(conn, a["id"], a["conjunto_id"])
+        cnt = conn.execute(
+            "SELECT COUNT(*) as c FROM log_auditoria WHERE usuario = ?",
+            (a["username"],),
+        ).fetchone()["c"]
+        admins_list.append({
+            "id": a["id"],
+            "username": a["username"],
+            "cedula": a["cedula"] or a["username"],
+            "nombre_completo": a["nombre_completo"],
+            "email": a["email"],
+            "activo": bool(a["activo"]),
+            "ultimo_acceso": a["ultimo_acceso"],
+            "edificios": edifs,
+            "total_acciones": cnt,
+        })
+
+    # 2. Eventos filtrados
+    sql = "SELECT id, conjunto_id, usuario, rol, accion, modulo, detalle, ip_origen, timestamp FROM log_auditoria WHERE 1=1"
+    params: List[Any] = []
+    if edificio:
+        cod = normalizar_codigo_edificio(edificio)
+        sql += " AND (conjunto_id = ? OR conjunto_id = ? OR detalle LIKE ?)"
+        params.extend([f"cj_{cod}", cod, f"%{cod}%"])
+    if usuario:
+        u_q = f"%{usuario.strip()}%"
+        sql += " AND (usuario LIKE ? OR detalle LIKE ?)"
+        params.extend([u_q, u_q])
+    if accion:
+        sql += " AND accion = ?"
+        params.append(accion.strip().upper())
+
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(lim)
+    eventos = [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    # 3. KPIs de supervisión (hoy y acumulados)
+    hoy_prefix = date.today().isoformat()
+    all_today = conn.execute(
+        "SELECT accion FROM log_auditoria WHERE timestamp LIKE ?",
+        (f"{hoy_prefix}%",),
+    ).fetchall()
+    logins_hoy = sum(1 for r in all_today if r["accion"] == "LOGIN_EXITOSO")
+    descargas_docs_hoy = sum(1 for r in all_today if r["accion"] == "DESCARGA_DOCUMENTO")
+    historico_hoy = sum(
+        1 for r in all_today
+        if r["accion"] in ("CONSULTA_HISTORICO", "DESCARGA_HISTORICO_PDF", "DESCARGA_HISTORICO_EXCEL", "DESCARGA_MATRIZ_HISTORICA", "GENERAR_ENLACE_SEGURO")
+    )
+    alertas_seguridad = conn.execute(
+        "SELECT COUNT(*) as c FROM log_auditoria WHERE accion IN ('LOGIN_FALLIDO', 'LOGIN_BLOQUEADO', 'LOGIN_ROL_NO_AUTORIZADO', 'ACCESO_DENEGADO', 'ACCESO_DENEGADO_EDIFICIO', 'ACCESO_DENEGADO_ARCHIVO')"
+    ).fetchone()["c"]
+
+    conn.close()
+    return {
+        "status": "success",
+        "resumen": {
+            "administradores_activos": sum(1 for a in admins_list if a["activo"]),
+            "total_administradores": len(admins_list),
+            "logins_hoy": logins_hoy,
+            "descargas_docs_hoy": descargas_docs_hoy,
+            "historico_hoy": historico_hoy,
+            "alertas_seguridad": alertas_seguridad,
+        },
+        "administradores": admins_list,
+        "eventos": eventos,
+    }
+
+
+@app.post("/api/superadmin/administradores")
+def crear_o_actualizar_administrador(
+    body: AdminUpsertRequest,
+    req: Request,
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
+    """Crea o actualiza un administrador con sus edificios autorizados y contraseña PBKDF2."""
+    ced_clean = re.sub(r"[^0-9a-zA-Z]", "", body.cedula or "")
+    if not ced_clean:
+        raise HTTPException(status_code=400, detail="La cédula o identificador del administrador es obligatorio.")
+    edifs_clean = [normalizar_codigo_edificio(e) for e in body.edificios if normalizar_codigo_edificio(e)]
+    if not edifs_clean:
+        raise HTTPException(status_code=400, detail="Debe asignar al menos un código de edificio al administrador.")
+
+    conn = get_db_connection()
+    existing = conn.execute(
+        "SELECT id FROM usuarios WHERE username = ? OR cedula = ?",
+        (ced_clean, ced_clean),
+    ).fetchone()
+    cj_principal = f"cj_{edifs_clean[0]}"
+
+    if existing:
+        uid = existing["id"]
+        if body.password and len(body.password.strip()) >= 6:
+            conn.execute(
+                """
+                UPDATE usuarios
+                SET conjunto_id = ?, cedula = ?, nombre_completo = ?, email = ?, telefono = ?, password_hash = ?, activo = ?
+                WHERE id = ?
+                """,
+                (cj_principal, ced_clean, body.nombre_completo.strip(), body.email or "", body.telefono or "", hash_password_secure(body.password.strip()), 1 if body.activo else 0, uid),
+            )
+        else:
+            conn.execute(
+                """
+                UPDATE usuarios
+                SET conjunto_id = ?, cedula = ?, nombre_completo = ?, email = ?, telefono = ?, activo = ?
+                WHERE id = ?
+                """,
+                (cj_principal, ced_clean, body.nombre_completo.strip(), body.email or "", body.telefono or "", 1 if body.activo else 0, uid),
+            )
+        conn.execute("DELETE FROM admin_edificios WHERE usuario_id = ?", (uid,))
+    else:
+        if not body.password or len(body.password.strip()) < 6:
+            conn.close()
+            raise HTTPException(status_code=400, detail="Debe asignar una contraseña inicial de al menos 6 caracteres.")
+        uid = f"usr_adm_cc_{ced_clean}"
+        conn.execute(
+            """
+            INSERT INTO usuarios (id, conjunto_id, username, cedula, password_hash, nombre_completo, email, telefono, rol, activo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'admin', ?)
+            """,
+            (uid, cj_principal, ced_clean, ced_clean, hash_password_secure(body.password.strip()), body.nombre_completo.strip(), body.email or f"admin{edifs_clean[0]}@lefacturamos.com", body.telefono or "", 1 if body.activo else 0),
+        )
+
+    for cod in edifs_clean:
+        conn.execute("INSERT OR IGNORE INTO admin_edificios (usuario_id, edificio_codigo) VALUES (?, ?)", (uid, cod))
+
+    conn.commit()
+    conn.close()
+    registrar_auditoria_evento(
+        "GESTION_ADMIN", "Superadmin",
+        f"Administrador {ced_clean} ({body.nombre_completo}) actualizado con edificios: {', '.join(edifs_clean)}",
+        cj_principal, user.get("username"), "superadmin", _obtener_ip_cliente(req),
+    )
+    return {"status": "success", "id": uid, "cedula": ced_clean, "edificios": edifs_clean}
 
 
 @app.get("/api/auth/recuperar-password")
-
 def recuperar_password(email: str):
-
     """Envía instrucciones seguras de recuperación conforme a Ley 1581 (Habeas Data)"""
-
     return {
-
         "status": "success",
-
-        "mensaje": f"Se ha enviado un enlace seguro de restablecimiento a {email}. Válido por 15 minutos."
-
+        "mensaje": f"Si el correo {email} está registrado, recibirá instrucciones de restablecimiento válidas por 15 minutos.",
     }
 
 
-
 # ==============================================================================
-
 # 2. CONJUNTOS (MULTI-TENANT & SUPERADMIN)
-
 # ==============================================================================
 
 @app.get("/api/conjuntos")
-
-def listar_conjuntos():
-
-    """Retorna la lista de conjuntos registrados en la plataforma"""
-
+def listar_conjuntos(user: Optional[Dict[str, Any]] = Depends(get_optional_user)):
+    """
+    Retorna los conjuntos registrados aplicando aislamiento estricto:
+    - Sin sesión: solo catálogo mínimo público (id, codigo, nombre, tipo, activo) para pantalla de ingreso.
+    - Admin/Residente/Portería: solo sus edificios autorizados y sin secretos/contraseñas.
+    - Superadmin: catálogo completo de gestión.
+    """
     conn = get_db_connection()
+    if not user:
+        rows = conn.execute("SELECT id, codigo, nombre, tipo, activo FROM conjuntos ORDER BY codigo ASC").fetchall()
+        conjuntos = [dict(r) for r in rows]
+        conn.close()
+        return {"total": len(conjuntos), "conjuntos": conjuntos}
 
-    rows = conn.execute("SELECT id, codigo, nombre, tipo, nit, direccion, telefono, email, banco, tipo_cuenta, numero_cuenta, titular_cuenta, administrador, codigo_admin, password_admin, interes_mora, clave_porteria, activo FROM conjuntos").fetchall()
+    if user.get("rol") == "superadmin":
+        rows = conn.execute(
+            "SELECT id, codigo, nombre, tipo, nit, direccion, telefono, email, banco, tipo_cuenta, numero_cuenta, titular_cuenta, administrador, codigo_admin, interes_mora, activo FROM conjuntos ORDER BY codigo ASC"
+        ).fetchall()
+        conjuntos = [dict(r) for r in rows]
+        conn.close()
+        return {"total": len(conjuntos), "conjuntos": conjuntos}
 
-    conjuntos = [dict(r) for r in rows]
-
+    rows = conn.execute(
+        "SELECT id, codigo, nombre, tipo, nit, direccion, telefono, email, banco, tipo_cuenta, numero_cuenta, titular_cuenta, administrador, interes_mora, activo FROM conjuntos ORDER BY codigo ASC"
+    ).fetchall()
+    conjuntos = [dict(r) for r in rows if usuario_tiene_acceso_edificio(user, r["codigo"])]
     conn.close()
-
     return {"total": len(conjuntos), "conjuntos": conjuntos}
+
 
 @app.get("/api/conjuntos/{codigo}/estado-servicio")
 def obtener_estado_servicio(codigo: str):
-    cod_limpio = codigo.replace("cj_", "").strip()
+    cod_limpio = normalizar_codigo_edificio(codigo)
     conn = get_db_connection()
     row = conn.execute("SELECT id, codigo, nombre, activo FROM conjuntos WHERE codigo = ? OR id = ?", (cod_limpio, f"cj_{cod_limpio}")).fetchone()
     conn.close()
@@ -798,18 +1355,19 @@ def obtener_estado_servicio(codigo: str):
             "nombre": row["nombre"],
             "activo": activo,
             "bloqueado": not activo,
-            "mensaje": "SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION" if not activo else "Servicio activo a paz y salvo"
+            "mensaje": "SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION" if not activo else "Servicio activo a paz y salvo",
         }
     return {
         "codigo": cod_limpio,
         "activo": True,
         "bloqueado": False,
-        "mensaje": "Servicio activo a paz y salvo"
+        "mensaje": "Servicio activo a paz y salvo",
     }
 
+
 @app.post("/api/conjuntos/{codigo}/toggle-bloqueo")
-def toggle_bloqueo_conjunto(codigo: str):
-    cod_limpio = codigo.replace("cj_", "").strip()
+def toggle_bloqueo_conjunto(codigo: str, req: Request, user: Dict[str, Any] = Depends(require_superadmin)):
+    cod_limpio = normalizar_codigo_edificio(codigo)
     conn = get_db_connection()
     row = conn.execute("SELECT id, activo FROM conjuntos WHERE codigo = ? OR id = ?", (cod_limpio, f"cj_{cod_limpio}")).fetchone()
     if not row:
@@ -820,18 +1378,21 @@ def toggle_bloqueo_conjunto(codigo: str):
     conn.execute("UPDATE conjuntos SET activo = ? WHERE id = ?", (nuevo_activo, row["id"]))
     conn.commit()
     conn.close()
+    registrar_auditoria_evento(
+        "TOGGLE_BLOQUEO", "Superadmin",
+        f"Conjunto {cod_limpio} {'activado' if nuevo_activo else 'suspendido'}",
+        row["id"], user.get("username"), "superadmin", _obtener_ip_cliente(req),
+    )
     return {
         "codigo": cod_limpio,
         "activo": bool(nuevo_activo),
         "bloqueado": not bool(nuevo_activo),
-        "mensaje": "SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION" if not nuevo_activo else "Servicio activado a paz y salvo"
+        "mensaje": "SI TIENES PROBLEMAS PARA ENTRAR COMUNICATE CON LA ADMINISTRACION" if not nuevo_activo else "Servicio activado a paz y salvo",
     }
 
 
-
 @app.post("/api/conjuntos")
-
-def crear_conjunto(request: ConjuntoCreateRequest):
+def crear_conjunto(request: ConjuntoCreateRequest, user: Dict[str, Any] = Depends(require_superadmin)):
 
     """Permite al Superadministrador dar de alta o actualizar un conjunto, edificio o centro comercial"""
 
@@ -961,8 +1522,7 @@ def crear_conjunto(request: ConjuntoCreateRequest):
 
 
 @app.delete("/api/conjuntos/{conjunto_id}")
-
-def eliminar_conjunto(conjunto_id: str):
+def eliminar_conjunto(conjunto_id: str, user: Dict[str, Any] = Depends(require_superadmin)):
 
     """Permite al Superadministrador eliminar una copropiedad y sus datos asociados"""
 
@@ -983,8 +1543,7 @@ def eliminar_conjunto(conjunto_id: str):
 
 
 @app.post("/api/conjuntos/fusionar-3-en-1")
-
-def fusionar_crear_edificio_3en1(request: ConjuntoFusion3en1Request):
+def fusionar_crear_edificio_3en1(request: ConjuntoFusion3en1Request, user: Dict[str, Any] = Depends(require_superadmin)):
 
     """
 
@@ -1076,7 +1635,7 @@ def fusionar_crear_edificio_3en1(request: ConjuntoFusion3en1Request):
 
             coef_num = float(coef_str)
 
-        except:
+        except (ValueError, TypeError):
 
             coef_num = 0.0
 
@@ -1143,69 +1702,329 @@ def fusionar_crear_edificio_3en1(request: ConjuntoFusion3en1Request):
 
 
 @app.get("/api/dbplus/cargar/{codigo}")
-def api_cargar_dbplus(codigo: str):
-    """Lee y fusiona automáticamente los archivos contables de DBPLUS ubicados en C:\dbplus\{codigo}"""
+def api_cargar_dbplus(codigo: str, req: Request, user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
+    """Lee y fusiona automáticamente los archivos contables de DBPLUS ubicados en C:\\dbplus\\{codigo}"""
+    cod_clean = verificar_acceso_edificio(user, codigo, request=req)
     from dbplus_service import obtener_datos_dbplus_edificio
-    res = obtener_datos_dbplus_edificio(codigo)
+    res = obtener_datos_dbplus_edificio(cod_clean)
     if not res:
         raise HTTPException(
             status_code=404, 
-            detail=f"No se encontró directorio ni archivos DBPLUS para el código '{codigo}' en C:\dbplus\{codigo}."
+            detail=f"No se encontró directorio ni archivos DBPLUS para el código '{cod_clean}'."
         )
     return res
 
 @app.get("/api/dbplus/disponibles")
-def api_dbplus_disponibles():
-    """Lista todos los edificios contables disponibles en el directorio local C:\dbplus."""
+def api_dbplus_disponibles(user: Dict[str, Any] = Depends(require_superadmin)):
+    """Lista todos los edificios contables disponibles en el directorio local C:\\dbplus."""
     from dbplus_service import listar_edificios_dbplus
     disponibles = listar_edificios_dbplus()
     return {"total": len(disponibles), "edificios": disponibles}
 
 # ==============================================================================
-# LEFACTURAMOS PLUS - CONCILIADOR DE EXTRACTOS BANCARIOS (DBPLUS)
+# LEFACTURAMOS PLUS - CONCILIADOR DE EXTRACTOS BANCARIOS Y PLANILLA.XLSM (DBPLUS)
 # ==============================================================================
+def _obtener_datos_edificio_para_extracto(clean_cod: str) -> Optional[Dict[str, Any]]:
+    """Obtiene los datos del edificio y sus unidades desde DBPlus/JSON Master o SQLite."""
+    from dbplus_service import obtener_datos_dbplus_edificio
+    ed_data = obtener_datos_dbplus_edificio(clean_cod)
+    if ed_data and ed_data.get("unidades"):
+        return ed_data
+
+    # Respaldo desde SQLite (conjuntos + inmuebles) si el edificio solo existe en BD web
+    try:
+        with get_db() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT id, codigo, nombre, nit, direccion, telefono, email, banco, tipo_cuenta, numero_cuenta, administrador FROM conjuntos WHERE codigo = ? OR id = ? LIMIT 1",
+                (clean_cod, f"cj_{clean_cod}")
+            )
+            row_cj = cur.fetchone()
+            if not row_cj:
+                return ed_data
+            cj_id = row_cj["id"]
+            ed_info = {
+                "codigo": row_cj["codigo"],
+                "nombre": row_cj["nombre"],
+                "nit": row_cj["nit"] or "",
+                "direccion": row_cj["direccion"] or "",
+                "telefono": row_cj["telefono"] or "",
+                "email": row_cj["email"] or "",
+                "banco": row_cj["banco"] or "",
+                "tipoCuenta": row_cj["tipo_cuenta"] or "Ahorros",
+                "cuenta": row_cj["numero_cuenta"] or "",
+                "administrador": row_cj["administrador"] or "",
+            }
+            cur.execute(
+                "SELECT numero, torre_bloque, coeficiente, propietario_nombre, saldo_pendiente, cuota_mensual FROM inmuebles WHERE conjunto_id = ? ORDER BY torre_bloque, numero",
+                (cj_id,)
+            )
+            unidades_sql = []
+            for r in cur.fetchall():
+                cuota = float(r["cuota_mensual"] or 0.0)
+                pend = float(r["saldo_pendiente"] or 0.0)
+                unidades_sql.append({
+                    "apto": str(r["numero"] or "").strip(),
+                    "unidad": str(r["numero"] or "").strip(),
+                    "bloq": str(r["torre_bloque"] or "00").strip() or "00",
+                    "bloque": str(r["torre_bloque"] or "00").strip() or "00",
+                    "coefNum": float(r["coeficiente"] or 0.0),
+                    "propietario": str(r["propietario_nombre"] or "").strip(),
+                    "admon": cuota,
+                    "actual": cuota,
+                    "pend": pend,
+                    "totalFinal": cuota + pend,
+                })
+            return {
+                "status": "success",
+                "codigo": clean_cod,
+                "edificio": ed_info,
+                "unidades": unidades_sql,
+                "total": len(unidades_sql),
+            }
+    except Exception:
+        return ed_data
+
+
 @app.post("/api/dbplus/extracto/analizar")
 async def api_dbplus_extracto_analizar(
+    req: Request,
     codigo: str = Query(...),
-    file: UploadFile = File(...)
+    file: Optional[UploadFile] = File(None),
+    files: Optional[List[UploadFile]] = File(None),
+    pdf_password: str = Form(""),
+    planilla_base: Optional[UploadFile] = File(None),
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
 ):
     """
-    Analiza un extracto bancario en Excel (.xlsx, .xls) o CSV (.csv) para un edificio de DBPlus.
-    Cruza cada abono contra el censo (MMxxxx) y cartera (SSxxxx) asignando semáforo:
-    🟢 Verde: Identificado con alta confianza
-    🟡 Amarillo: Coincidencia sugerida
-    🔴 Rojo: No identificado (en suspenso)
+    Analiza 1 o varios archivos bancarios al tiempo (Extracto + Movimientos + Convenios)
+    de cualquier banco colombiano en:
+    - Excel (.xlsx, .xlsm, .xls — incluidos reportes HTML disfrazados como .xls)
+    - CSV / TXT (.csv, .txt)
+    - Extracto mensual en PDF (.pdf, con contraseña opcional)
+    Fusiona los archivos, elimina duplicados del mismo pago entre listados y asigna semáforo 🟢🟡🔴.
     """
-    from dbplus_service import obtener_datos_dbplus_edificio
-    from dbplus_extractor_bancario import parsear_archivo_extracto, conciliar_extracto_con_edificio
+    verificar_acceso_edificio(user, codigo, request=req)
+    from dbplus_extractor_bancario import (
+        parsear_archivo_extracto_detallado,
+        conciliar_extracto_con_edificio,
+        leer_unidades_desde_planilla_base,
+        clasificar_tipo_archivo_bancario,
+        fusionar_y_deduplicar_resultados_multifuente,
+    )
 
     clean_cod = str(codigo).replace("cj_", "").strip()
-    ed_data = obtener_datos_dbplus_edificio(clean_cod)
+    ed_data = _obtener_datos_edificio_para_extracto(clean_cod)
     if not ed_data:
+        ed_data = {"codigo": clean_cod, "edificio": {"codigo": clean_cod, "nombre": f"EDIFICIO {clean_cod}"}, "unidades": []}
+
+    # Si el usuario subió su planilla vacía del mes actual, guardarla temporalmente y usar sus valores facturados
+    planilla_base_id = ""
+    planilla_base_nombre = ""
+    if planilla_base is not None and planilla_base.filename:
+        pb_bytes = await planilla_base.read()
+        if pb_bytes:
+            ext_pb = ".xlsm" if planilla_base.filename.lower().endswith(".xlsm") else ".xlsx"
+            planilla_base_id = f"{uuid.uuid4().hex}{ext_pb}"
+            planilla_base_nombre = planilla_base.filename
+            pb_dir = os.path.join(os.path.abspath("data"), "temp", "planillas_base")
+            os.makedirs(pb_dir, exist_ok=True)
+            with open(os.path.join(pb_dir, planilla_base_id), "wb") as fpb:
+                fpb.write(pb_bytes)
+            try:
+                u_plan = leer_unidades_desde_planilla_base(pb_bytes)
+                if u_plan:
+                    map_exist = {}
+                    for u_e in (ed_data.get("unidades") or []):
+                        k_a = str(u_e.get("apto") or u_e.get("unidad") or "").strip().upper()
+                        if k_a:
+                            map_exist[k_a] = u_e
+                            if k_a.isdigit():
+                                map_exist[k_a.zfill(4)] = u_e
+                    merged_u = []
+                    for up in u_plan:
+                        ka = str(up["apto"]).strip().upper()
+                        u_orig = map_exist.get(ka) or map_exist.get(ka.zfill(4)) or {}
+                        up["propietario"] = u_orig.get("propietario", "")
+                        up["cc"] = u_orig.get("cc", "")
+                        up["email"] = u_orig.get("email", "")
+                        merged_u.append(up)
+                    ed_data = dict(ed_data)
+                    ed_data["unidades"] = merged_u
+            except Exception as ex_pb:
+                print(f"Aviso leyendo planilla base opcional: {ex_pb}")
+
+    if not ed_data.get("unidades"):
         raise HTTPException(
             status_code=404,
-            detail=f"No se encontraron datos de DBPlus para el edificio '{clean_cod}'."
+            detail=f"No se encontraron unidades cargadas para el edificio '{clean_cod}'. Carga el edificio o adjunta la planilla del mes."
         )
 
-    contenido = await file.read()
-    if not contenido:
-        raise HTTPException(status_code=400, detail="El archivo de extracto bancario está vacío.")
+    archivos_subidos: List[UploadFile] = []
+    if file is not None and file.filename:
+        archivos_subidos.append(file)
+    if files:
+        for f_up in files:
+            if f_up is not None and f_up.filename:
+                archivos_subidos.append(f_up)
 
-    try:
-        txs = parsear_archivo_extracto(contenido, file.filename or "extracto.xlsx")
-    except Exception as ex:
-        raise HTTPException(status_code=400, detail=f"Error leyendo extracto bancario: {str(ex)}")
+    if not archivos_subidos:
+        raise HTTPException(status_code=400, detail="Por favor sube al menos un archivo bancario (extracto, movimientos o convenios).")
 
-    if not txs:
-        raise HTTPException(status_code=400, detail="No se detectaron transacciones de abono o crédito (> $0) en el archivo.")
+    archivos_conciliados: List[Dict[str, Any]] = []
+    archivos_con_aviso: List[str] = []
+    ultimo_error = ""
 
-    resultado = conciliar_extracto_con_edificio(txs, ed_data)
-    resultado["nombre_archivo"] = file.filename
+    for f_idx, f_up in enumerate(archivos_subidos):
+        fname = f_up.filename or f"archivo_{f_idx + 1}.xlsx"
+        contenido = await f_up.read()
+        if not contenido:
+            archivos_con_aviso.append(f"{fname}: archivo vacío")
+            continue
+        try:
+            parsed = parsear_archivo_extracto_detallado(
+                contenido,
+                fname,
+                pdf_password=(pdf_password or "").strip()
+            )
+        except Exception as ex:
+            ultimo_error = f"{fname}: {str(ex)}"
+            archivos_con_aviso.append(ultimo_error)
+            continue
+
+        txs = parsed.get("transacciones") or []
+        if not txs:
+            archivos_con_aviso.append(f"{fname}: sin abonos (> $0) detectados")
+            continue
+
+        res_file = conciliar_extracto_con_edificio(txs, ed_data)
+        tipo_fuente, prioridad = clasificar_tipo_archivo_bancario(fname, parsed.get("formato_detectado", ""))
+        archivos_conciliados.append({
+            "file_idx": f_idx,
+            "nombre": fname,
+            "tipo_fuente": tipo_fuente,
+            "prioridad": prioridad,
+            "banco": parsed.get("banco_detectado", "Extracto Bancario"),
+            "formato": parsed.get("formato_detectado", ""),
+            "descartados": parsed.get("descartados_banco", 0),
+            "resultado": res_file,
+        })
+
+    if not archivos_conciliados:
+        detalle_err = (
+            f"Error leyendo archivo bancario ({ultimo_error})."
+            if ultimo_error
+            else "No se detectaron abonos o consignaciones (> $0) en los archivos subidos. Si subiste un PDF protegido, verifica la contraseña o prueba con el Excel/CSV de Movimientos o Convenios."
+        )
+        raise HTTPException(status_code=400, detail=detalle_err)
+
+    resultado = fusionar_y_deduplicar_resultados_multifuente(archivos_conciliados, ed_data)
+    resultado["nombre_archivo"] = ", ".join(a["nombre"] for a in archivos_conciliados)
+    resultado["archivos_con_aviso"] = archivos_con_aviso
+    resultado["planilla_base_id"] = planilla_base_id
+    resultado["planilla_base_nombre"] = planilla_base_nombre
     return resultado
 
 
+@app.post("/api/dbplus/extracto/generar-planilla")
+async def api_dbplus_extracto_generar_planilla(
+    req: Request,
+    payload: Dict[str, Any] = Body(...),
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    """
+    Genera y descarga directamente la Planilla Oficial de Pagos diligenciada
+    en formato PLANILLA.xlsm (con macros VBA) o PLANILLA PARA ENTRADA DE PAGOS (.xlsx).
+    """
+    from dbplus_extractor_bancario import generar_planilla_pagos_excel, MESES_ES
+
+    codigo = str(payload.get("codigo_edificio") or payload.get("codigo", "")).replace("cj_", "").strip()
+    pagos = payload.get("pagos", [])
+    formato = "xlsm" if str(payload.get("formato", "xlsm")).lower().strip() == "xlsm" else "xlsx"
+    mes_param = payload.get("mes")
+    anio_param = payload.get("anio")
+    dia_default = payload.get("dia_default")
+    planilla_base_id = str(payload.get("planilla_base_id") or "").strip()
+
+    if not codigo:
+        raise HTTPException(status_code=400, detail="Falta el código de edificio.")
+    verificar_acceso_edificio(user, codigo, request=req)
+
+    if not pagos:
+        raise HTTPException(status_code=400, detail="No hay pagos para insertar en la planilla.")
+
+    ed_data = _obtener_datos_edificio_para_extracto(codigo) or {
+        "codigo": codigo,
+        "edificio": {"codigo": codigo, "nombre": f"EDIFICIO {codigo}"},
+        "unidades": []
+    }
+
+    # Cargar planilla base opcional si el usuario la adjuntó durante el análisis
+    pb_bytes = None
+    if planilla_base_id and re.match(r"^[a-f0-9]{32}\.(xlsm|xlsx)$", planilla_base_id):
+        pb_path = os.path.join(os.path.abspath("data"), "temp", "planillas_base", planilla_base_id)
+        if os.path.exists(pb_path):
+            with open(pb_path, "rb") as fpb:
+                pb_bytes = fpb.read()
+            # Si la planilla base es .xlsx, no forzar VBA inexistente
+            if planilla_base_id.endswith(".xlsx") and formato == "xlsm":
+                pb_bytes = None  # Usar la plantilla oficial PLANILLA.xlsm con macros
+
+    nom_edif = str((ed_data.get("edificio") or {}).get("nombre") or f"EDIFICIO {codigo}").upper()
+    safe_edif = re.sub(r'[\\/*?:"<>|]', "", nom_edif)[:45].strip()
+
+    # Resolver mes y año para el nombre oficial del archivo
+    mes_txt = ""
+    if mes_param:
+        if str(mes_param).isdigit() and 1 <= int(mes_param) <= 12:
+            mes_txt = MESES_ES[int(mes_param) - 1]
+        else:
+            mes_txt = str(mes_param).upper().strip()
+    anio_int = int(anio_param) if (anio_param and str(anio_param).isdigit()) else None
+
+    out_dir = os.path.join(os.path.abspath("data"), "temp", "planillas_generadas")
+    os.makedirs(out_dir, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if formato == "xlsm":
+        download_name = f"PLANILLA -{codigo}- {safe_edif}.xlsm"
+        media_type = "application/vnd.ms-excel.sheet.macroEnabled.12"
+    else:
+        mes_suf = f" {mes_txt} DE {anio_int}" if (mes_txt and anio_int) else ""
+        download_name = f"PLANILLA PARA ENTRADA DE PAGOS -{codigo}- {safe_edif}{mes_suf}.xlsx"
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    out_path = os.path.join(out_dir, f"{codigo}_{stamp}.{formato}")
+
+    try:
+        res = generar_planilla_pagos_excel(
+            pagos_confirmados=pagos,
+            datos_edificio=ed_data,
+            ruta_salida=out_path,
+            formato=formato,
+            mes_nombre=mes_txt or None,
+            anio=anio_int,
+            dia_default=str(dia_default) if dia_default else None,
+            planilla_base_bytes=pb_bytes,
+        )
+    except Exception as ex:
+        raise HTTPException(status_code=500, detail=f"Error generando planilla de pagos: {str(ex)}")
+
+    headers = {
+        "X-Planilla-Pagos": str(res.get("pagos_en_planilla", 0)),
+        "X-Planilla-Unidades": str(res.get("unidades_con_pago", 0)),
+        "X-Planilla-Adicionales": str(res.get("recibos_adicionales", 0)),
+        "Access-Control-Expose-Headers": "Content-Disposition, X-Planilla-Pagos, X-Planilla-Unidades, X-Planilla-Adicionales",
+    }
+    return FileResponse(out_path, filename=download_name, media_type=media_type, headers=headers)
+
+
 @app.post("/api/dbplus/extracto/aplicar")
-async def api_dbplus_extracto_aplicar(payload: Dict[str, Any] = Body(...)):
+async def api_dbplus_extracto_aplicar(
+    req: Request,
+    payload: Dict[str, Any] = Body(...),
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
     """
     Aplica y asienta los pagos confirmados de la conciliación bancaria para DBPlus.
     Genera los archivos oficiales:
@@ -1215,6 +2034,7 @@ async def api_dbplus_extracto_aplicar(payload: Dict[str, Any] = Body(...)):
     - BASERC.DBF   (Recibos de caja oficiales)
     - BASELRC.DBF  (Listado oficial para envío)
     - CONCILIACION_BANCARIA.xlsx
+    - PLANILLA.xlsm y PLANILLA PARA ENTRADA DE PAGOS.xlsx
     """
     from dbplus_extractor_bancario import generar_archivos_dbplus_pagos
 
@@ -1222,11 +2042,14 @@ async def api_dbplus_extracto_aplicar(payload: Dict[str, Any] = Body(...)):
     pagos = payload.get("pagos", [])
     if not codigo:
         raise HTTPException(status_code=400, detail="Falta el código de edificio DBPlus.")
+    verificar_acceso_edificio(user, codigo, request=req)
     if not pagos:
         raise HTTPException(status_code=400, detail="No hay pagos para procesar.")
 
+    ed_data = _obtener_datos_edificio_para_extracto(codigo)
+
     try:
-        res = generar_archivos_dbplus_pagos(pagos, codigo)
+        res = generar_archivos_dbplus_pagos(pagos, codigo, datos_edificio_override=ed_data)
         return res
     except Exception as ex:
         raise HTTPException(status_code=500, detail=f"Error generando archivos DBPlus: {str(ex)}")
@@ -1234,47 +2057,66 @@ async def api_dbplus_extracto_aplicar(payload: Dict[str, Any] = Body(...)):
 
 @app.get("/api/dbplus/extracto/plantilla")
 async def api_dbplus_extracto_plantilla():
-    """Descarga la plantilla oficial en Excel de extracto bancario modelo."""
+    """Descarga la plantilla oficial en Excel de movimientos bancarios modelo."""
     from dbplus_extractor_bancario import generar_plantilla_extracto_excel
     temp_dir = os.path.join(os.path.abspath("data"), "temp")
     os.makedirs(temp_dir, exist_ok=True)
     plantilla_p = os.path.join(temp_dir, "PLANTILLA_EXTRACTO_BANCARIO_LEFACTURAMOSPLUS.xlsx")
     generar_plantilla_extracto_excel(plantilla_p)
     return FileResponse(
-        plantilla_p, 
+        plantilla_p,
         filename="PLANTILLA_EXTRACTO_BANCARIO_LEFACTURAMOSPLUS.xlsx",
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 
 @app.get("/api/dbplus/extracto/descargar/{archivo:path}")
-async def api_dbplus_extracto_descargar(archivo: str):
-    """Descarga un archivo generado de conciliación bancaria (Excel o DBF)."""
-    base_data = os.path.abspath("data")
-    base_dbplus = os.path.abspath("C:/dbplus") if os.path.exists("C:/dbplus") else base_data
-    
-    cand1 = os.path.abspath(os.path.join(base_data, archivo))
-    cand2 = os.path.abspath(os.path.join("C:/dbplus", archivo)) if os.path.exists("C:/dbplus") else cand1
-    
-    target = None
-    if os.path.exists(cand1) and os.path.isfile(cand1):
-        target = cand1
-    elif os.path.exists(cand2) and os.path.isfile(cand2):
-        target = cand2
-    elif os.path.exists(archivo) and os.path.isfile(archivo):
-        target = os.path.abspath(archivo)
+async def api_dbplus_extracto_descargar(
+    archivo: str,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    """Descarga un archivo generado de conciliación bancaria (PLANILLA.xlsm, Excel o DBF)."""
+    ext_permitidas = {".xlsm", ".xlsx", ".xls", ".dbf", ".pdf", ".csv"}
+    base_data = Path("data").resolve()
+    base_dbplus = Path("C:/dbplus").resolve() if os.path.exists("C:/dbplus") else None
 
-    if not target or not os.path.exists(target):
-        raise HTTPException(status_code=404, detail="Archivo no encontrado.")
+    candidatos = [
+        (base_data / archivo).resolve(),
+        Path(archivo).resolve(),
+    ]
+    if base_dbplus:
+        candidatos.append((base_dbplus / archivo).resolve())
 
-    fname = os.path.basename(target)
+    target: Optional[Path] = None
+    for cand in candidatos:
+        en_data = cand.is_relative_to(base_data)
+        en_dbplus = bool(base_dbplus and cand.is_relative_to(base_dbplus))
+        if (
+            (en_data or en_dbplus)
+            and cand.is_file()
+            and cand.suffix.lower() in ext_permitidas
+        ):
+            target = cand
+            break
+
+    if not target:
+        raise HTTPException(status_code=404, detail="Archivo no encontrado o tipo no permitido.")
+
+    fname = target.name
+    fname_low = fname.lower()
     media_type = "application/octet-stream"
-    if fname.endswith(".xlsx"):
+    if fname_low.endswith(".xlsm"):
+        media_type = "application/vnd.ms-excel.sheet.macroEnabled.12"
+    elif fname_low.endswith(".xlsx"):
         media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    elif fname.endswith(".dbf"):
+    elif fname_low.endswith(".dbf"):
         media_type = "application/x-dbf"
+    elif fname_low.endswith(".pdf"):
+        media_type = "application/pdf"
+    elif fname_low.endswith(".csv"):
+        media_type = "text/csv"
 
-    return FileResponse(target, filename=fname, media_type=media_type)
+    return FileResponse(str(target), filename=fname, media_type=media_type)
 
 @app.post("/api/extraer-datos-archivo")
 async def api_extraer_datos_archivo(file: UploadFile = File(...)):
@@ -1331,12 +2173,12 @@ async def api_extraer_datos_archivo(file: UploadFile = File(...)):
                             parts = nxt.split()
                             if len(parts) > 1:
                                 try: saldo = float(parts[-1].replace('.', '').replace(',', '.'))
-                                except: pass
+                                except (ValueError, TypeError): pass
                         elif nxt.startswith('Actual'):
                             parts = nxt.split()
                             if len(parts) > 1:
                                 try: cuota = float(parts[-1].replace('.', '').replace(',', '.'))
-                                except: pass
+                                except (ValueError, TypeError): pass
                         elif re.match(r'^[A-Za-z0-9]{1,4}\s+[A-Za-z0-9\-]{2,8}\s+\d{4,8}', nxt):
                             break
                         j += 1
@@ -1377,10 +2219,9 @@ async def api_extraer_datos_archivo(file: UploadFile = File(...)):
     }
 
 @app.get("/api/conjuntos/{conjunto_id}/dashboard")
-
-def obtener_dashboard_indicadores(conjunto_id: str):
-
+def obtener_dashboard_indicadores(conjunto_id: str, req: Request, user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
     """Genera los 10 indicadores obligatorios para el panel del administrador"""
+    verificar_acceso_edificio(user, conjunto_id, request=req)
 
     conn = get_db_connection()
 
@@ -1509,10 +2350,9 @@ def obtener_dashboard_indicadores(conjunto_id: str):
 # ==============================================================================
 
 @app.get("/api/conjuntos/{conjunto_id}/unidades")
-
-def listar_unidades(conjunto_id: str):
-
+def listar_unidades(conjunto_id: str, req: Request, user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
     """Lista todas las unidades del conjunto con cuartos útiles, parqueaderos y coeficientes"""
+    verificar_acceso_edificio(user, conjunto_id, request=req)
 
     conn = get_db_connection()
 
@@ -1543,8 +2383,8 @@ def listar_unidades(conjunto_id: str):
 # ==============================================================================
 
 @app.get("/api/conjuntos/{conjunto_id}/facturas")
-
-def listar_facturas_conjunto(conjunto_id: str, estado: Optional[str] = None):
+def listar_facturas_conjunto(conjunto_id: str, req: Request, estado: Optional[str] = None, user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
+    verificar_acceso_edificio(user, conjunto_id, request=req)
 
     conn = get_db_connection()
 
@@ -1583,10 +2423,9 @@ def listar_facturas_conjunto(conjunto_id: str, estado: Optional[str] = None):
 
 
 @app.get("/api/conjuntos/{conjunto_id}/estado-cuenta/{numero_apto}")
-
-def consultar_estado_cuenta(conjunto_id: str, numero_apto: str):
-
+def consultar_estado_cuenta(conjunto_id: str, numero_apto: str, req: Request, user: Dict[str, Any] = Depends(get_current_user)):
     """Consulta segura del estado de cuenta de un apartamento específico"""
+    verificar_acceso_edificio(user, conjunto_id, permitir_residente=True, apto_solicitado=numero_apto, request=req)
 
     conn = get_db_connection()
 
@@ -1638,16 +2477,129 @@ def consultar_estado_cuenta(conjunto_id: str, numero_apto: str):
 
 
 
+@app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/resumen-edificio")
+@app.get("/api/estudio-cuenta-historico/{conjunto_id}/resumen-edificio")
+def api_estudio_historico_resumen_edificio(
+    conjunto_id: str,
+    req: Request,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    """
+    Lista las unidades con histórico contable compilado para el edificio autorizado,
+    permitiendo operar el Extractor Histórico completo directamente desde la web.
+    """
+    cod_clean = verificar_acceso_edificio(user, conjunto_id, request=req)
+    try:
+        from historico_service import compilar_historico_edificio
+        data = compilar_historico_edificio(cod_clean)
+        hist = data.get("historico_por_apto") or {}
+        um = data.get("unidades_master") or {}
+        anios_set = set()
+        unidades_out = []
+        for apto_k, meses in sorted(hist.items()):
+            if not meses:
+                continue
+            for m in meses:
+                if m.get("anio"):
+                    anios_set.add(int(m["anio"]))
+            ult = meses[-1]
+            info_u = um.get(apto_k) or {}
+            unidades_out.append({
+                "apto": apto_k,
+                "propietario": info_u.get("propietario") or ult.get("propietario") or "Copropietario",
+                "cc": info_u.get("cc") or "",
+                "bloque": info_u.get("bloq") or ult.get("bloq") or "",
+                "total_meses": len(meses),
+                "primer_periodo": meses[0].get("periodo", ""),
+                "ultimo_periodo": ult.get("periodo", ""),
+                "saldo_actual": float(ult.get("total", 0) or 0),
+            })
+        return {
+            "status": "success",
+            "codigo": cod_clean,
+            "edificio": data.get("edificio") or {"codigo": cod_clean, "nombre": f"EDIFICIO {cod_clean}"},
+            "anios_disponibles": sorted(list(anios_set), reverse=True),
+            "total_unidades": len(unidades_out),
+            "unidades": unidades_out,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error cargando resumen histórico: {str(e)}")
+
+
+@app.post("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/{numero_apto}/enlace-seguro")
+def api_generar_enlace_seguro_historico(
+    conjunto_id: str,
+    numero_apto: str,
+    req: Request,
+    tipo: str = "abogado",
+    horas: int = 72,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    """Genera un enlace firmado temporal (HMAC) para compartir por WhatsApp de forma segura."""
+    cod_clean = verificar_acceso_edificio(user, conjunto_id, request=req)
+    horas_safe = max(1, min(int(horas or 72), 168))
+    params = create_signed_share_params(cod_clean, numero_apto, tipo=tipo, expires_hours=horas_safe)
+    registrar_auditoria_evento(
+        "GENERAR_ENLACE_SEGURO", "Extractor Histórico",
+        f"Enlace firmado ({horas_safe}h) generado para edificio {cod_clean} apto {numero_apto} ({tipo})",
+        f"cj_{cod_clean}", user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+    )
+    return {
+        "status": "success",
+        "path": f"/d/{cod_clean}/{numero_apto}/{tipo}?exp={params['exp']}&sig={params['sig']}",
+        "exp": params["exp"],
+        "sig": params["sig"],
+    }
+
+
+@app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/excel-matriz")
+@app.get("/api/estudio-cuenta-historico/{conjunto_id}/excel-matriz")
+def api_estudio_historico_matriz_excel(
+    conjunto_id: str,
+    req: Request,
+    desde_periodo: Optional[str] = None,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    cod_clean = verificar_acceso_edificio(user, conjunto_id, request=req)
+    try:
+        from historico_service import exportar_matriz_consolidada_edificio
+        file_path = exportar_matriz_consolidada_edificio(cod_clean, desde_periodo=desde_periodo)
+        registrar_auditoria_evento(
+            "DESCARGA_MATRIZ_HISTORICA", "Extractor Histórico",
+            f"Descarga Matriz Consolidada Excel edificio {cod_clean} (desde={desde_periodo or 'TODO'})",
+            f"cj_{cod_clean}", user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+        )
+        return FileResponse(
+            path=str(file_path),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            filename=file_path.name
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generando Matriz Excel: {str(e)}")
+
+
 @app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/{numero_apto}")
 @app.get("/api/estudio-cuenta-historico/{conjunto_id}/{numero_apto}")
-def api_estudio_cuenta_historico(conjunto_id: str, numero_apto: str):
+def api_estudio_cuenta_historico(
+    conjunto_id: str,
+    numero_apto: str,
+    req: Request,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
     """
     Retorna la trazabilidad cronológica multianual mes a mes de cobros, facturas,
     intereses, cuotas extraordinarias y pagos para un copropietario específico.
+    Acceso exclusivo para Administración del edificio y Superadministrador.
     """
+    cod_clean = verificar_acceso_edificio(user, conjunto_id, permitir_residente=False, request=req)
     try:
         from historico_service import obtener_estudio_cuenta_apto
-        res = obtener_estudio_cuenta_apto(conjunto_id, numero_apto)
+        res = obtener_estudio_cuenta_apto(cod_clean, numero_apto)
+        registrar_auditoria_evento(
+            "CONSULTA_HISTORICO", "Extractor Histórico",
+            f"Consulta histórica edificio {cod_clean} unidad {numero_apto}",
+            f"cj_{cod_clean}", user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+        )
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error consultando histórico: {str(e)}")
@@ -1655,10 +2607,32 @@ def api_estudio_cuenta_historico(conjunto_id: str, numero_apto: str):
 
 @app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/{numero_apto}/excel")
 @app.get("/api/estudio-cuenta-historico/{conjunto_id}/{numero_apto}/excel")
-def api_estudio_historico_excel(conjunto_id: str, numero_apto: str, tipo: str = "abogado", desde_periodo: Optional[str] = None):
+def api_estudio_historico_excel(
+    conjunto_id: str,
+    numero_apto: str,
+    req: Request,
+    tipo: str = "abogado",
+    desde_periodo: Optional[str] = None,
+    exp: Optional[str] = None,
+    sig: Optional[str] = None,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    cod_clean = normalizar_codigo_edificio(conjunto_id)
+    if user:
+        cod_clean = verificar_acceso_edificio(
+            user, conjunto_id, permitir_residente=True, apto_solicitado=numero_apto, request=req
+        )
+    elif not verify_signed_share_params(cod_clean, numero_apto, tipo, exp, sig):
+        raise HTTPException(status_code=401, detail="Acceso no autorizado. Inicie sesión o solicite un enlace oficial vigente.")
+
     try:
         from historico_service import generar_excel_historico
-        file_path = generar_excel_historico(conjunto_id, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
+        file_path = generar_excel_historico(cod_clean, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
+        registrar_auditoria_evento(
+            "DESCARGA_HISTORICO_EXCEL", "Extractor Histórico",
+            f"Descarga Excel ({tipo}) edificio {cod_clean} unidad {numero_apto} (desde={desde_periodo or 'TODO'})",
+            f"cj_{cod_clean}", (user or {}).get("username", "enlace_firmado"), (user or {}).get("rol", "compartido"), _obtener_ip_cliente(req),
+        )
         filename = file_path.name
         return FileResponse(
             path=str(file_path),
@@ -1669,36 +2643,43 @@ def api_estudio_historico_excel(conjunto_id: str, numero_apto: str, tipo: str = 
         raise HTTPException(status_code=500, detail=f"Error generando Excel: {str(e)}")
 
 
-@app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/excel-matriz")
-@app.get("/api/estudio-cuenta-historico/{conjunto_id}/excel-matriz")
-def api_estudio_historico_matriz_excel(conjunto_id: str, desde_periodo: Optional[str] = None):
-    try:
-        from historico_service import exportar_matriz_consolidada_edificio
-        file_path = exportar_matriz_consolidada_edificio(conjunto_id, desde_periodo=desde_periodo)
-        return FileResponse(
-            path=str(file_path),
-            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            filename=file_path.name
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generando Matriz Excel: {str(e)}")
-
-
 @app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/{numero_apto}/imprimir")
 @app.get("/api/estudio-cuenta-historico/{conjunto_id}/{numero_apto}/imprimir")
 @app.get("/api/conjuntos/{conjunto_id}/estudio-cuenta-historico/{numero_apto}/pdf")
 @app.get("/api/estudio-cuenta-historico/{conjunto_id}/{numero_apto}/pdf")
-def api_estudio_historico_imprimir(conjunto_id: str, numero_apto: str, tipo: str = "abogado", desde_periodo: Optional[str] = None):
+def api_estudio_historico_imprimir(
+    conjunto_id: str,
+    numero_apto: str,
+    req: Request,
+    tipo: str = "abogado",
+    desde_periodo: Optional[str] = None,
+    exp: Optional[str] = None,
+    sig: Optional[str] = None,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    cod_clean = normalizar_codigo_edificio(conjunto_id)
+    if user:
+        cod_clean = verificar_acceso_edificio(
+            user, conjunto_id, permitir_residente=True, apto_solicitado=numero_apto, request=req
+        )
+    elif not verify_signed_share_params(cod_clean, numero_apto, tipo, exp, sig):
+        raise HTTPException(status_code=401, detail="Acceso no autorizado. Inicie sesión o solicite un enlace oficial vigente.")
+
     try:
         from fastapi.responses import HTMLResponse
         from historico_service import generar_pdf_historico, generar_html_historico
+        registrar_auditoria_evento(
+            "DESCARGA_HISTORICO_PDF", "Extractor Histórico",
+            f"Descarga PDF ({tipo}) edificio {cod_clean} unidad {numero_apto} (desde={desde_periodo or 'TODO'})",
+            f"cj_{cod_clean}", (user or {}).get("username", "enlace_firmado"), (user or {}).get("rol", "compartido"), _obtener_ip_cliente(req),
+        )
         try:
-            pdf_path = generar_pdf_historico(conjunto_id, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
+            pdf_path = generar_pdf_historico(cod_clean, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
             if pdf_path.exists():
                 return FileResponse(path=str(pdf_path), media_type="application/pdf", filename=pdf_path.name)
         except Exception:
             pass
-        html_content = generar_html_historico(conjunto_id, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
+        html_content = generar_html_historico(cod_clean, numero_apto, tipo=tipo, desde_periodo=desde_periodo)
         return HTMLResponse(content=html_content, status_code=200)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generando visualización: {str(e)}")
@@ -1708,21 +2689,42 @@ def api_estudio_historico_imprimir(conjunto_id: str, numero_apto: str, tipo: str
 @app.get("/d/{conjunto_id}/{numero_apto}/{tipo}")
 @app.get("/descarga/{conjunto_id}/{numero_apto}")
 @app.get("/descarga/{conjunto_id}/{numero_apto}/{tipo}")
-def pagina_descarga_documentos(conjunto_id: str, numero_apto: str, tipo: str = "abogado"):
+def pagina_descarga_documentos(
+    conjunto_id: str,
+    numero_apto: str,
+    req: Request,
+    tipo: str = "abogado",
+    exp: Optional[str] = None,
+    sig: Optional[str] = None,
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
     """
-    Portal web interactivo optimizado con Open Graph para previsualización con icono y tarjeta en WhatsApp.
-    Permite descargar directamente el Certificado en PDF y la Liquidación en Excel con un solo toque.
+    Portal web interactivo optimizado con Open Graph para previsualización en WhatsApp.
+    Exige enlace firmado temporal (exp + sig) o sesión JWT autenticada.
     """
     from fastapi.responses import HTMLResponse
-    import re
-    cj_clean = re.sub(r'^(cj_)+', '', str(conjunto_id or '4901')).strip() or '4901'
+    cj_clean = normalizar_codigo_edificio(conjunto_id) or '4901'
     es_abogado = str(tipo).lower() == "abogado"
-    
+
+    auth_query = ""
+    if user:
+        verificar_acceso_edificio(user, cj_clean, permitir_residente=True, apto_solicitado=numero_apto, request=req)
+        tok = _extraer_token_request(req)
+        if tok:
+            auth_query = f"&token={tok}"
+    elif verify_signed_share_params(cj_clean, numero_apto, tipo, exp, sig):
+        auth_query = f"&exp={exp}&sig={sig}"
+    else:
+        return HTMLResponse(
+            content="<html><body style='background:#0f172a;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center'><div><h2>🔒 Enlace protegido o expirado</h2><p>Por seguridad y cumplimiento de la Ley 1581 (Habeas Data), solicite un nuevo enlace oficial a la Administración o inicie sesión en <a href='/' style='color:#38bdf8'>lefacturamos.com</a>.</p></div></body></html>",
+            status_code=401,
+        )
+
     nombre_edif = f"EDIFICIO {cj_clean}"
     propietario = "Copropietario(a)"
     saldo_str = "$0"
     periodo_str = "Últimos meses facturados"
-    
+
     try:
         from historico_service import obtener_estudio_cuenta_apto
         res = obtener_estudio_cuenta_apto(cj_clean, numero_apto)
@@ -1737,12 +2739,12 @@ def pagina_descarga_documentos(conjunto_id: str, numero_apto: str, tipo: str = "
             periodo_str = f"{len(meses)} meses ({meses[0].get('periodo', '')} hasta {ult.get('periodo', '')})"
     except Exception:
         pass
-        
+
     titulo_doc = "Certificación de Deuda (Ley 675)" if es_abogado else "Estado de Cuenta Histórico"
     sub_doc = "Título Ejecutivo - Art. 48 Ley 675 de 2001" if es_abogado else "Trazabilidad Contable Mes a Mes"
-    
-    url_pdf = f"/api/estudio-cuenta-historico/{cj_clean}/{numero_apto}/imprimir?tipo={tipo}"
-    url_excel = f"/api/estudio-cuenta-historico/{cj_clean}/{numero_apto}/excel?tipo={tipo}"
+
+    url_pdf = f"/api/estudio-cuenta-historico/{cj_clean}/{numero_apto}/imprimir?tipo={tipo}{auth_query}"
+    url_excel = f"/api/estudio-cuenta-historico/{cj_clean}/{numero_apto}/excel?tipo={tipo}{auth_query}"
     
     html = f"""<!DOCTYPE html>
 <html lang="es">
@@ -4338,131 +5340,160 @@ def drive_archivos_locales(copropiedad: Optional[str] = None):
 
 @app.get("/api/drive/edificios")
 @app.get("/api/google-drive/edificios")
-def drive_listar_edificios():
-    """Retorna la lista de edificios disponibles en Google Drive y el sistema"""
+def drive_listar_edificios(user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
+    """Retorna únicamente los edificios autorizados para el usuario autenticado"""
     from lefacturamos_drive_service import obtener_edificios_disponibles
+    todos = obtener_edificios_disponibles()
+    if user.get("rol") != "superadmin":
+        todos = [e for e in todos if usuario_tiene_acceso_edificio(user, e.get("codigo", ""))]
     return {
         "status": "success",
         "cuenta_drive": "LefacturamosPH@lefacturamos.com",
-        "drive_url": DRIVE_URL,
-        "edificios": obtener_edificios_disponibles()
+        "drive_url": DRIVE_URL if user.get("rol") == "superadmin" else "",
+        "edificios": todos,
     }
+
 
 @app.get("/api/drive/arbol/{codigo}")
 @app.get("/api/drive/edificio/{codigo}/arbol")
 @app.get("/api/google-drive/arbol/{codigo}")
-def drive_arbol_edificio(codigo: str):
-    """Retorna el árbol de años y meses que el edificio está con nosotros"""
+def drive_arbol_edificio(codigo: str, req: Request, user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
+    """Retorna el árbol de años y meses del edificio autorizado (solo Administración / Superadmin)"""
+    cod_clean = verificar_acceso_edificio(user, codigo, permitir_residente=False, request=req)
     from lefacturamos_drive_service import obtener_arbol_edificio
-    return obtener_arbol_edificio(codigo)
-
-
+    return obtener_arbol_edificio(cod_clean)
 
 
 @app.get("/api/drive/archivo")
 @app.get("/api/google-drive/archivo")
-def servir_archivo_drive(edificio: str, archivo: str, anio: str = "2026", mes: str = "OCTUBRE", descargar: bool = False):
+def servir_archivo_drive(
+    edificio: str,
+    archivo: str,
+    req: Request,
+    anio: str = "2026",
+    mes: str = "OCTUBRE",
+    descargar: bool = False,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
     """
-    Sirve directamente el archivo binario PDF o Excel REAL alojado en Google Drive, data/drive_docs o generado al vuelo
+    Sirve de forma segura el archivo binario PDF o Excel REAL del edificio autorizado
+    exclusivamente para Administradores de ese edificio y Superadministrador, con auditoría completa.
     """
+    cod_clean = verificar_acceso_edificio(user, edificio, permitir_residente=False, request=req)
+
+    # Si es residente, verificar estrictamente que el archivo corresponda solo a SU apartamento
+    if user.get("rol") == "residente":
+        if not archivo_pertenece_a_residente(archivo, user.get("apto") or ""):
+            registrar_auditoria_evento(
+                "ACCESO_DENEGADO_ARCHIVO",
+                "Informes y Documentos",
+                f"Residente apto {user.get('apto')} intentó descargar archivo no autorizado '{archivo}' en edificio {cod_clean}",
+                f"cj_{cod_clean}",
+                user.get("username"),
+                "residente",
+                _obtener_ip_cliente(req),
+            )
+            raise HTTPException(
+                status_code=403,
+                detail="Acceso denegado: solo puede consultar y descargar las facturas y recibos de su propia unidad.",
+            )
+
     from lefacturamos_drive_service import buscar_archivo_disco
-    path_encontrado = buscar_archivo_disco(edificio, anio, mes, archivo)
+    path_encontrado = buscar_archivo_disco(cod_clean, anio, mes, archivo)
 
     if not path_encontrado or not path_encontrado.exists():
-        raise HTTPException(status_code=404, detail=f"El archivo original '{archivo}' no se encuentra en Google Drive ni en el almacenamiento oficial.")
-    
+        raise HTTPException(status_code=404, detail=f"El archivo original '{archivo}' no se encuentra en el almacenamiento oficial.")
+
     media_type = "application/pdf"
-    if archivo.lower().endswith(".xlsx"):
+    if path_encontrado.name.lower().endswith(".xlsx"):
         media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    elif archivo.lower().endswith(".csv"):
+    elif path_encontrado.name.lower().endswith(".csv"):
         media_type = "text/csv; charset=utf-8"
-        
+
     import unicodedata
     clean_fn = unicodedata.normalize('NFKD', path_encontrado.name).encode('ascii', 'ignore').decode('ascii')
-    disposition = "attachment" if (descargar or not archivo.lower().endswith(".pdf")) else "inline"
+    disposition = "attachment" if (descargar or not path_encontrado.name.lower().endswith(".pdf")) else "inline"
     headers = {
         "Content-Disposition": f'{disposition}; filename="{clean_fn}"',
-        "Cache-Control": "public, max-age=3600",
-        "Access-Control-Allow-Origin": "*"
+        "Cache-Control": "private, no-store, max-age=0",
     }
+    registrar_auditoria_evento(
+        "DESCARGA_DOCUMENTO",
+        "Informes y Documentos",
+        f"Archivo '{path_encontrado.name}' ({anio}/{mes}) del edificio {cod_clean}",
+        f"cj_{cod_clean}",
+        user.get("username"),
+        user.get("rol"),
+        _obtener_ip_cliente(req),
+    )
     return FileResponse(path=str(path_encontrado), media_type=media_type, headers=headers)
 
 
 @app.get("/api/drive/documentos/{codigo}/{anio}/{mes}")
 @app.get("/api/google-drive/documentos/{codigo}/{anio}/{mes}")
-def drive_documentos_mes(codigo: str, anio: int, mes: str):
-    """Retorna todos los informes oficiales en PDF y EXCEL y facturas/recibos individuales del mes"""
+def drive_documentos_mes(
+    codigo: str,
+    anio: int,
+    mes: str,
+    req: Request,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
+    """
+    Retorna informes oficiales en PDF/Excel y facturas/recibos del mes
+    exclusivamente para el Administrador del edificio o Superadministrador.
+    """
+    cod_clean = verificar_acceso_edificio(user, codigo, permitir_residente=False, request=req)
     from lefacturamos_drive_service import obtener_documentos_mes
-    return obtener_documentos_mes(codigo, anio, mes)
-
+    registrar_auditoria_evento(
+        "CONSULTA_MES_DOCUMENTOS", "Informes y Documentos",
+        f"Consulta de informes y facturas/recibos {mes} {anio} edificio {cod_clean}",
+        f"cj_{cod_clean}", user.get("username"), user.get("rol"), _obtener_ip_cliente(req),
+    )
+    return obtener_documentos_mes(cod_clean, anio, mes)
 
 
 @app.get("/api/google-drive/documentos-residente/{apto}")
-
-def drive_documentos_residente(apto: str):
-
+def drive_documentos_residente(
+    apto: str,
+    req: Request,
+    codigo: Optional[str] = None,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
     """
-
-    El residente SOLO puede consultar y descargar sus Facturas y Recibos en PDF
-
-    que están en el Google Drive oficial.
-
+    El residente SOLO puede consultar y descargar sus Facturas y Recibos en PDF.
     """
+    cod_target = codigo or normalizar_codigo_edificio(user.get("conjunto_id"))
+    if cod_target:
+        verificar_acceso_edificio(user, cod_target, permitir_residente=True, apto_solicitado=apto, request=req)
+    elif user.get("rol") == "residente" and not aptos_equivalentes(user.get("apto"), apto):
+        raise HTTPException(status_code=403, detail="Solo puede consultar documentos de su propia unidad.")
 
     u_clean = apto.zfill(4) if apto.isdigit() else apto
-
     return {
-
         "cuenta_drive": "LefacturamosPH@lefacturamos.com",
-
         "unidad_autorizada": u_clean,
-
-        "drive_raiz_url": DRIVE_URL,
-
-        "ruta_local_sincronizada": f"{LOCAL_DRIVE_PATH}\\*.*",
-
         "documentos": [
-
             {
-
                 "tipo": "Factura",
-
                 "nombre": f"FACTURA_OCTUBRE_2026_APTO_{u_clean}.pdf",
-
                 "periodo": "Octubre 2026",
-
                 "formato": "PDF",
-
-                "descarga_url": f"{DRIVE_URL}&file=FAC_{u_clean}_202610.pdf"
-
+                "descarga_url": f"/api/drive/archivo?edificio={cod_target}&archivo=FACTURA_OCTUBRE_2026_APTO_{u_clean}.pdf",
             },
-
             {
-
                 "tipo": "Recibo de Caja",
-
                 "nombre": f"RECIBO_DE_CAJA_SEPTIEMBRE_2026_APTO_{u_clean}.pdf",
-
                 "periodo": "Septiembre 2026",
-
                 "formato": "PDF",
-
-                "descarga_url": f"{DRIVE_URL}&file=RC_{u_clean}_202609.pdf"
-
-            }
-
-        ]
-
+                "descarga_url": f"/api/drive/archivo?edificio={cod_target}&archivo=RECIBO_DE_CAJA_SEPTIEMBRE_2026_APTO_{u_clean}.pdf",
+            },
+        ],
     }
 
 
-
 @app.get("/api/google-drive/informes-administrador")
-
-def drive_informes_administrador():
-
+def drive_informes_administrador(user: Dict[str, Any] = Depends(require_admin_or_superadmin)):
     """El Administrador consulta todos los informes consolidados en PDF y EXCEL"""
-
     return {
 
         "cuenta_drive": "LefacturamosPH@lefacturamos.com",
@@ -4644,29 +5675,40 @@ def buscar_ley_675(query: Optional[str] = None, subindice: Optional[str] = None,
 # ==============================================================================
 
 @app.get("/api/auditoria")
-
-def consultar_auditoria(conjunto_id: Optional[str] = None):
-
+def consultar_auditoria(
+    req: Request,
+    conjunto_id: Optional[str] = None,
+    user: Dict[str, Any] = Depends(require_admin_or_superadmin),
+):
     conn = get_db_connection()
-
     sql = "SELECT * FROM log_auditoria"
-
     params = []
 
-    if conjunto_id:
+    if user.get("rol") != "superadmin":
+        edifs = [f"cj_{normalizar_codigo_edificio(e)}" for e in (user.get("edificios") or [])]
+        if user.get("conjunto_id"):
+            edifs.append(user["conjunto_id"])
+        edifs = list(dict.fromkeys([e for e in edifs if e]))
+        if conjunto_id:
+            cod_req = verificar_acceso_edificio(user, conjunto_id, request=req)
+            sql += " WHERE conjunto_id = ? OR conjunto_id = ?"
+            params.extend([f"cj_{cod_req}", cod_req])
+        elif edifs:
+            placeholders = ",".join("?" for _ in edifs)
+            sql += f" WHERE conjunto_id IN ({placeholders})"
+            params.extend(edifs)
+        else:
+            conn.close()
+            return {"total": 0, "logs": []}
+    elif conjunto_id:
+        sql += " WHERE conjunto_id = ? OR conjunto_id = ?"
+        cod_req = normalizar_codigo_edificio(conjunto_id)
+        params.extend([f"cj_{cod_req}", cod_req])
 
-        sql += " WHERE conjunto_id = ?"
-
-        params.append(conjunto_id)
-
-    sql += " ORDER BY timestamp DESC LIMIT 50"
-
+    sql += " ORDER BY timestamp DESC LIMIT 100"
     rows = conn.execute(sql, params).fetchall()
-
     logs = [dict(r) for r in rows]
-
     conn.close()
-
     return {"total": len(logs), "logs": logs}
 
 
@@ -4762,42 +5804,39 @@ def eliminar_parqueadero_api(parqueadero_id: str):
     conn.close()
     return {"status": "ok", "message": "Parqueadero eliminado exitosamente"}
 
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 8000))
-    print(f"[*] Iniciando LEFACTURAMOS API Backend en http://0.0.0.0:{port}...")
-    uvicorn.run(app, host="0.0.0.0", port=port)
-
-
-
 @app.post("/api/superadmin/sincronizar-listados/{codigo}")
-def superadmin_sincronizar_listados_edificio(codigo: str):
+def superadmin_sincronizar_listados_edificio(
+    codigo: str,
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
     """
     Sincroniza y empaqueta bajo demanda todos los listados contables (PDF/Excel)
-    y facturas desde C:\dbplus\{codigo}\Envio hacia data/drive_docs para uso en Render y la Nube.
+    y facturas desde C:\\dbplus\\{codigo}\\Envio hacia data/drive_docs para uso en la Nube.
     """
     from lefacturamos_drive_service import sincronizar_edificio_listados_y_documentos
     res = sincronizar_edificio_listados_y_documentos(codigo)
     return res
 
+
 @app.post("/api/superadmin/sincronizar-todos-listados")
-def superadmin_sincronizar_todos_listados():
+def superadmin_sincronizar_todos_listados(
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
     """
-    Escanea y sincroniza todos los edificios existentes en la base de datos y en C:\dbplus.
+    Escanea y sincroniza todos los edificios existentes en la base de datos y en C:\\dbplus.
     """
     from lefacturamos_drive_service import sincronizar_edificio_listados_y_documentos
     conn = get_db_connection()
     filas = conn.execute("SELECT codigo FROM conjuntos").fetchall()
     conn.close()
-    
+
     codigos_sync = set()
     for r in filas:
         if r["codigo"]:
             codigos_sync.add(str(r["codigo"]).strip())
-    
-    # Agregar edificios estándar
+
     codigos_sync.update(["4160", "4901", "5304", "0127", "7480"])
-    
+
     resultados = []
     total_archivos = 0
     for cod in sorted(codigos_sync):
@@ -4813,5 +5852,100 @@ def superadmin_sincronizar_todos_listados():
         "status": "success",
         "edificios_sincronizados": len(resultados),
         "total_archivos_empaquetados": total_archivos,
-        "detalles": resultados
+        "detalles": resultados,
     }
+
+
+@app.post("/api/superadmin/subir-historico/{codigo}")
+async def superadmin_subir_historico_json(
+    codigo: str,
+    req: Request,
+    file: UploadFile = File(...),
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
+    """
+    Permite al Superadministrador subir el archivo histórico compilado (edificio_{codigo}_historico.json)
+    directamente al servidor de producción (lefacturamos.com) sin exponer DBFs locales.
+    """
+    cod_clean = sanitizar_segmento_ruta(normalizar_codigo_edificio(codigo))
+    contenido = await file.read()
+    if not contenido:
+        raise HTTPException(status_code=400, detail="El archivo histórico está vacío.")
+    try:
+        parsed = json.loads(contenido.decode("utf-8"))
+        if not isinstance(parsed, dict) or "historico_por_apto" not in parsed:
+            raise ValueError("Formato JSON inválido: falta 'historico_por_apto'.")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Archivo JSON histórico inválido: {e}")
+
+    data_dir = Path(__file__).resolve().parent / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    destino = data_dir / f"edificio_{cod_clean}_historico.json"
+    destino.write_bytes(contenido)
+    registrar_auditoria_evento(
+        "SUBIDA_HISTORICO_NUBE", "Superadmin",
+        f"Histórico compilado actualizado para edificio {cod_clean} ({len(parsed.get('historico_por_apto', {}))} unidades)",
+        f"cj_{cod_clean}", user.get("username"), "superadmin", _obtener_ip_cliente(req),
+    )
+    return {
+        "status": "success",
+        "codigo": cod_clean,
+        "unidades": len(parsed.get("historico_por_apto", {})),
+        "archivo": destino.name,
+    }
+
+
+@app.post("/api/superadmin/subir-documento")
+async def superadmin_subir_documento_oficial(
+    req: Request,
+    codigo: str = Query(...),
+    anio: str = Query(...),
+    mes: str = Query(...),
+    file: UploadFile = File(...),
+    user: Dict[str, Any] = Depends(require_superadmin),
+):
+    """
+    Permite al Superadministrador subir informes oficiales (PDF/Excel), facturas o recibos
+    a data/drive_docs/{codigo}/{anio}/{mes}/ de forma segura.
+    """
+    try:
+        cod_clean = sanitizar_segmento_ruta(normalizar_codigo_edificio(codigo))
+        anio_clean = sanitizar_segmento_ruta(anio)
+        mes_clean = sanitizar_segmento_ruta(mes.upper())
+        nombre_clean = sanitizar_segmento_ruta(Path(file.filename or "").name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    ext = Path(nombre_clean).suffix.lower()
+    if ext not in (".pdf", ".xlsx", ".xls", ".csv"):
+        raise HTTPException(status_code=400, detail="Solo se permiten archivos oficiales .pdf, .xlsx, .xls o .csv.")
+
+    contenido = await file.read()
+    if not contenido:
+        raise HTTPException(status_code=400, detail="El archivo está vacío.")
+
+    carpeta = Path(__file__).resolve().parent / "data" / "drive_docs" / cod_clean / anio_clean / mes_clean
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino = carpeta / nombre_clean
+    destino.write_bytes(contenido)
+
+    registrar_auditoria_evento(
+        "SUBIDA_DOCUMENTO_OFICIAL", "Superadmin",
+        f"Documento '{nombre_clean}' cargado en {cod_clean}/{anio_clean}/{mes_clean}",
+        f"cj_{cod_clean}", user.get("username"), "superadmin", _obtener_ip_cliente(req),
+    )
+    return {
+        "status": "success",
+        "edificio": cod_clean,
+        "anio": anio_clean,
+        "mes": mes_clean,
+        "archivo": nombre_clean,
+        "bytes": len(contenido),
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", 8000))
+    print(f"[*] Iniciando LEFACTURAMOS API Backend en http://0.0.0.0:{port}...")
+    uvicorn.run(app, host="0.0.0.0", port=port)

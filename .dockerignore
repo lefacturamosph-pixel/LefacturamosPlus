@@ -4,10 +4,39 @@ __pycache__/
 *.pyd
 .git/
 .gitignore
-android/
-cloudflared.exe
+.agents/
+
+# Secretos y credenciales locales
+.env
+*.env
+.jwt_secret_key
+credentials.json
+token*.json
+
+# Bases contables locales y binarios pesados
+*.DBF
+*.dbf
+*.exe
 *.apk
 *.idsig
+*.docx
+*.docm
+*.xlsm
+*.PDF
+hs_err_pid*.log
+
+# Carpetas no requeridas por el backend web
+android/
+build/
+dist/
+backup_email_exes/
+conciliador_cartera/
+creador_dbplus/
+gestor_correos/
+kitchen_designer_ai/
+portal_lefacturamos_com/
+Real-ESRGAN/
 scratch/
+scratch_*.txt
 Instalar dependencias para Android/
 Instalar dependencias para iOS/

@@ -49,12 +49,12 @@ def read_dbf_binary(filepath: str) -> List[Dict[str, Any]]:
                     raw_val = rec_bytes[offset:offset+flen]
                     try:
                         val_str = raw_val.decode('cp850').strip()
-                    except:
+                    except UnicodeDecodeError:
                         val_str = raw_val.decode('latin1', errors='replace').strip()
                     if ftype == 'N':
                         try:
                             rec[fname] = float(val_str) if '.' in val_str else int(val_str)
-                        except:
+                        except (ValueError, TypeError):
                             rec[fname] = 0
                     else:
                         rec[fname] = val_str

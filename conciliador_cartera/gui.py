@@ -11,21 +11,62 @@ Aplicación de escritorio nativa para Windows con pestañas interactivas:
 
 import os
 os.environ['OPENBLAS_NUM_THREADS'] = '1'
+import re
 import sys
 import threading
 import subprocess
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from typing import Optional
+from typing import Optional, Dict, Any
+
+try:
+    from PIL import Image, ImageDraw, ImageTk
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
 
 # Habilitar soporte High-DPI en Windows
 try:
     import ctypes
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
-except:
+except (AttributeError, OSError):
     pass
 
 from engine import CarteraEngine, to_float
+
+
+def _create_building_icon(multi: bool = False, size: int = 20):
+    """Genera un icono nítido de 1 edificio (4 dígitos) o varios edificios (2 dígitos)."""
+    if not HAS_PIL:
+        return None
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    if multi:
+        # Edificio trasero izquierdo
+        draw.rectangle([4 * scale, 5 * scale, 11 * scale, 18 * scale], fill=(210, 232, 255, 255))
+        # Edificio delantero derecho
+        draw.rectangle([9 * scale, 2 * scale, 17 * scale, 18 * scale], fill=(255, 255, 255, 255))
+        # Ventanas izquierdo
+        for wy in (7, 10, 13):
+            draw.rectangle([5.5 * scale, wy * scale, 7.5 * scale, (wy + 1.5) * scale], fill=(31, 78, 121, 255))
+        # Ventanas derecho
+        for wy in (4, 7, 10, 13):
+            draw.rectangle([11 * scale, wy * scale, 12.5 * scale, (wy + 1.5) * scale], fill=(31, 78, 121, 255))
+            draw.rectangle([14 * scale, wy * scale, 15.5 * scale, (wy + 1.5) * scale], fill=(31, 78, 121, 255))
+    else:
+        # Un solo edificio centrado
+        draw.rectangle([5 * scale, 2 * scale, 15 * scale, 18 * scale], fill=(255, 255, 255, 255))
+        for wy in (4, 7, 10, 13):
+            draw.rectangle([7 * scale, wy * scale, 9 * scale, (wy + 1.5) * scale], fill=(30, 132, 73, 255))
+            draw.rectangle([11 * scale, wy * scale, 13 * scale, (wy + 1.5) * scale], fill=(30, 132, 73, 255))
+        # Puerta
+        draw.rectangle([8.8 * scale, 15.5 * scale, 11.2 * scale, 18 * scale], fill=(30, 132, 73, 255))
+
+    img = img.resize((size, size), Image.Resampling.LANCZOS)
+    return ImageTk.PhotoImage(img)
 
 
 class LefacturamosApp(tk.Tk):
@@ -49,12 +90,13 @@ class LefacturamosApp(tk.Tk):
 
         self.configure(bg=self.color_bg)
 
-        # Rutas por defecto
-        default_file = r"D:\Download\CARTERA PRUEBA CRUCE BANCARIO.xlsx"
-        if not os.path.exists(default_file):
-            default_file = r"C:\Users\CARLOS\Downloads\CARTERA PRUEBA CRUCE BANCARIO.xlsx"
-            if not os.path.exists(default_file):
-                default_file = ""
+        # Rutas por defecto (priorizar el consolidado oficial 2017-2026 si existe)
+        candidate_files = [
+            r"D:\Download\CARTERA LEFACTURAMOS\CARTERA Y BANCOS CONSOLIDADOS LEFACTURAMOS DESDE AGOSTO 2017-2026.xlsx",
+            r"D:\Download\CARTERA PRUEBA CRUCE BANCARIO.xlsx",
+            os.path.join(os.path.expanduser("~"), "Downloads", "CARTERA PRUEBA CRUCE BANCARIO.xlsx"),
+        ]
+        default_file = next((p for p in candidate_files if os.path.exists(p)), "")
 
         self.file_path_var = tk.StringVar(value=default_file)
         self.output_cons_var = tk.StringVar(
@@ -65,6 +107,8 @@ class LefacturamosApp(tk.Tk):
 
         self.engine: Optional[CarteraEngine] = None
         self.all_buildings_summary = []
+        self._icon_varios = _create_building_icon(multi=True, size=18)
+        self._icon_uno = _create_building_icon(multi=False, size=18)
 
         self._setup_styles()
         self._build_header()
@@ -137,16 +181,15 @@ class LefacturamosApp(tk.Tk):
 
         tk.Label(
             quick_frame,
-            text="📑 EXPORTACIÓN A EXCEL POR EDIFICIOS:",
+            text="EXPORTACIÓN A EXCEL POR EDIFICIOS:",
             font=("Segoe UI", 10, "bold"),
             bg="#FFFFFF",
             fg=self.color_primary
         ).pack(side=tk.LEFT, padx=(4, 14))
 
-        # Icono 1: Varios Edificios (2 Primeros Dígitos)
-        self.btn_icon_varios = tk.Button(
-            quick_frame,
-            text="🏢🏢 Varios Edificios (2 Dígitos)",
+        # Icono 1: Varios Edificios (2 Primeros Dígitos Alfanuméricos)
+        btn_varios_kwargs = dict(
+            text=" Varios Edificios (2 Dígitos)" if self._icon_varios else "[2D] Varios Edificios (2 Dígitos)",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF",
@@ -158,12 +201,15 @@ class LefacturamosApp(tk.Tk):
             cursor="hand2",
             command=self.open_dialog_export_varios_edificios
         )
+        if self._icon_varios:
+            btn_varios_kwargs["image"] = self._icon_varios
+            btn_varios_kwargs["compound"] = tk.LEFT
+        self.btn_icon_varios = tk.Button(quick_frame, **btn_varios_kwargs)
         self.btn_icon_varios.pack(side=tk.LEFT, padx=6)
 
-        # Icono 2: Un Solo Edificio (4 Dígitos)
-        self.btn_icon_uno = tk.Button(
-            quick_frame,
-            text="🏢 Un Solo Edificio (4 Dígitos)",
+        # Icono 2: Un Solo Edificio (4 Dígitos Alfanuméricos)
+        btn_uno_kwargs = dict(
+            text=" Un Solo Edificio (4 Dígitos)" if self._icon_uno else "[4D] Un Solo Edificio (4 Dígitos)",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_success,
             fg="#FFFFFF",
@@ -175,11 +221,15 @@ class LefacturamosApp(tk.Tk):
             cursor="hand2",
             command=self.open_dialog_export_un_edificio
         )
+        if self._icon_uno:
+            btn_uno_kwargs["image"] = self._icon_uno
+            btn_uno_kwargs["compound"] = tk.LEFT
+        self.btn_icon_uno = tk.Button(quick_frame, **btn_uno_kwargs)
         self.btn_icon_uno.pack(side=tk.LEFT, padx=6)
 
         tk.Label(
             quick_frame,
-            text="◄ Haga clic para pedir hoja Excel por los 2 primeros dígitos (grupo) o 4 dígitos (individual)",
+            text="◄ Haga clic para exportar por los 2 primeros caracteres (grupo) o 4 caracteres (edificio alfanumérico)",
             font=("Segoe UI", 8, "italic"),
             bg="#FFFFFF",
             fg="#666666"
@@ -191,17 +241,17 @@ class LefacturamosApp(tk.Tk):
 
         # Tab 1: Conciliación Bancaria
         self.tab_conciliacion = tk.Frame(self.notebook, bg=self.color_bg)
-        self.notebook.add(self.tab_conciliacion, text="  📊 1. Conciliación Bancaria  ")
+        self.notebook.add(self.tab_conciliacion, text="  1. Conciliación Bancaria  ")
         self._build_tab_conciliacion()
 
         # Tab 2: Consulta Historial Edificio
         self.tab_consulta = tk.Frame(self.notebook, bg=self.color_bg)
-        self.notebook.add(self.tab_consulta, text="  🏢 2. Consulta de Deuda por Edificio  ")
+        self.notebook.add(self.tab_consulta, text="  2. Consulta de Deuda por Edificio  ")
         self._build_tab_consulta()
 
         # Tab 3: Consolidado Detallado y Resumen
         self.tab_consolidado = tk.Frame(self.notebook, bg=self.color_bg)
-        self.notebook.add(self.tab_consolidado, text="  📑 3. Consolidado y Resumen por Saldo  ")
+        self.notebook.add(self.tab_consolidado, text="  3. Consolidado y Resumen por Saldo  ")
         self._build_tab_consolidado()
 
     def _build_statusbar(self):
@@ -241,7 +291,7 @@ class LefacturamosApp(tk.Tk):
 
         browse_btn = tk.Button(
             file_frame,
-            text="📂 Examinar...",
+            text="Examinar...",
             font=("Segoe UI", 9),
             command=self.browse_source_file,
             bg="#EAEAEA",
@@ -251,7 +301,7 @@ class LefacturamosApp(tk.Tk):
 
         load_btn = tk.Button(
             file_frame,
-            text="🔄 Cargar Datos",
+            text="↺ Cargar Datos",
             font=("Segoe UI", 9, "bold"),
             bg="#3498DB",
             fg="#FFFFFF",
@@ -275,7 +325,7 @@ class LefacturamosApp(tk.Tk):
 
         save_btn = tk.Button(
             file_frame,
-            text="💾 Guardar Excel Actualizado",
+            text="Guardar Excel Actualizado",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_success,
             fg="#FFFFFF",
@@ -364,7 +414,7 @@ class LefacturamosApp(tk.Tk):
 
         btn_buscar = tk.Button(
             search_frame,
-            text="🔍 Buscar",
+            text="Buscar",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF",
@@ -382,7 +432,7 @@ class LefacturamosApp(tk.Tk):
 
         btn_export_hist = tk.Button(
             search_frame,
-            text="📥 Exportar Seleccionado",
+            text="Exportar Seleccionado",
             font=("Segoe UI", 9, "bold"),
             bg="#3498DB",
             fg="#FFFFFF",
@@ -392,9 +442,8 @@ class LefacturamosApp(tk.Tk):
         )
         btn_export_hist.pack(side=tk.RIGHT, padx=4)
 
-        btn_exp_uno_tab = tk.Button(
-            search_frame,
-            text="🏢 1 Edificio (4 Dígitos)",
+        btn_exp_uno_tab_kw = dict(
+            text=" 1 Edificio (4 Dígitos)" if self._icon_uno else "[4D] 1 Edificio (4 Dígitos)",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_success,
             fg="#FFFFFF",
@@ -402,11 +451,14 @@ class LefacturamosApp(tk.Tk):
             padx=8,
             command=self.open_dialog_export_un_edificio
         )
+        if self._icon_uno:
+            btn_exp_uno_tab_kw["image"] = self._icon_uno
+            btn_exp_uno_tab_kw["compound"] = tk.LEFT
+        btn_exp_uno_tab = tk.Button(search_frame, **btn_exp_uno_tab_kw)
         btn_exp_uno_tab.pack(side=tk.RIGHT, padx=4)
 
-        btn_exp_varios_tab = tk.Button(
-            search_frame,
-            text="🏢🏢 Varios (2 Dígitos)",
+        btn_exp_varios_tab_kw = dict(
+            text=" Varios (2 Dígitos)" if self._icon_varios else "[2D] Varios (2 Dígitos)",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF",
@@ -414,6 +466,10 @@ class LefacturamosApp(tk.Tk):
             padx=8,
             command=self.open_dialog_export_varios_edificios
         )
+        if self._icon_varios:
+            btn_exp_varios_tab_kw["image"] = self._icon_varios
+            btn_exp_varios_tab_kw["compound"] = tk.LEFT
+        btn_exp_varios_tab = tk.Button(search_frame, **btn_exp_varios_tab_kw)
         btn_exp_varios_tab.pack(side=tk.RIGHT, padx=4)
 
         # 2. Tarjeta con Información del Edificio Seleccionado
@@ -521,7 +577,7 @@ class LefacturamosApp(tk.Tk):
 
         browse_out_btn = tk.Button(
             out_frame,
-            text="📂 Cambiar Ruta...",
+            text="Cambiar Ruta...",
             font=("Segoe UI", 9),
             command=self.browse_output_file,
             bg="#EAEAEA",
@@ -531,7 +587,7 @@ class LefacturamosApp(tk.Tk):
 
         gen_btn = tk.Button(
             out_frame,
-            text="🚀 Generar Libro Consolidado Excel",
+            text="► Generar Libro Consolidado Excel",
             font=("Segoe UI", 10, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF",
@@ -543,7 +599,7 @@ class LefacturamosApp(tk.Tk):
 
         open_btn = tk.Button(
             out_frame,
-            text="📑 Abrir en Excel",
+            text="Abrir en Excel",
             font=("Segoe UI", 10, "bold"),
             bg=self.color_success,
             fg="#FFFFFF",
@@ -710,7 +766,7 @@ class LefacturamosApp(tk.Tk):
             if b['valor'] <= 0:
                 continue
             pert = b['pertenencia']
-            estado = "✅ Conciliado" if pert else "⏳ Pendiente"
+            estado = "✓ Conciliado" if pert else "• Pendiente"
             val_fmt = f"${round(b['valor']):,}"
 
             self.tree_banco.insert(
@@ -843,11 +899,11 @@ class LefacturamosApp(tk.Tk):
             sd = tf - vp
 
             if sd <= 0:
-                est = "✅ Pagada"
+                est = "✓ Pagada"
             elif vp > 0:
-                est = "⚠️ Parcial"
+                est = "! Parcial"
             else:
-                est = "⏳ Pendiente"
+                est = "• Pendiente"
 
             vp_round = round(vp) if vp else 0
             dp_display = (inv['diapago'] or "") if vp_round > 0 else ""
@@ -879,9 +935,9 @@ class LefacturamosApp(tk.Tk):
         if not hist:
             return
 
-        def_filename = f"Historial_Cartera_{hist['codigo']}_{re.sub(r'[^A-Za-z0-9]', '_', hist['nomurban'])[:25]}.xlsx"
+        def_filename = f"Reporte_Edificio_{hist['codigo']}_{re.sub(r'[^A-Za-z0-9]', '_', hist['nomurban'])[:25]}.xlsx"
         save_path = filedialog.asksaveasfilename(
-            title="Exportar Historial del Edificio",
+            title="Exportar Consolidado del Edificio",
             initialfile=def_filename,
             defaultextension=".xlsx",
             filetypes=[("Libro de Excel (*.xlsx)", "*.xlsx")]
@@ -890,39 +946,10 @@ class LefacturamosApp(tk.Tk):
             return
 
         try:
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = f"Historial {hist['codigo']}"
-
-            # Títulos y encabezados
-            ws.append([f"LEFACTURAMOS - HISTORIAL DE FACTURACIÓN Y CARTERA"])
-            ws.append([f"Edificio: {hist['codigo']} — {hist['nomurban']}"])
-            ws.append([f"NIT: {hist['niturban']} | Teléfono: {hist['nomtel']} | Dirección: {hist['direc']}"])
-            ws.append([])
-            ws.append(["AAMM", "N° FACTURA", "CONCEPTO", "CANT", "VALOR UNITARIO", "TOTAL FACTURA", "FECHA PAGO", "VALOR PAGADO", "SALDO"])
-
-            for inv in hist['invoices']:
-                r_idx = ws.max_row + 1
-                saldo_f = f"=F{r_idx}-H{r_idx}"
-                vp_val = round(inv['valorpago']) if inv.get('valorpago') else 0
-                dp_val = (inv['diapago'] or "") if vp_val > 0 else ""
-                ws.append([
-                    inv['aamm'],
-                    inv['numero'],
-                    inv['mensaje1'],
-                    round(inv['cant']),
-                    round(inv['valor']),
-                    round(inv['totfac']),
-                    dp_val,
-                    vp_val,
-                    saldo_f
-                ])
-
-            r_last = ws.max_row
-            ws.append(["TOTALES", None, None, None, None, f"=SUM(F5:F{r_last})", None, f"=SUM(H5:H{r_last})", f"=SUM(I5:I{r_last})"])
-
-            wb.save(save_path)
-            messagebox.showinfo("Exportado", f"Historial exportado correctamente a:\n{save_path}")
+            self.engine.export_single_building_excel(hist['codigo'], save_path, progress_callback=self.set_status)
+            ans = messagebox.askyesno("Exportado", f"Consolidado del edificio {hist['codigo']} exportado correctamente a:\n{save_path}\n\n¿Desea abrir el archivo en Excel?")
+            if ans:
+                os.startfile(save_path)
         except Exception as e:
             messagebox.showerror("Error al Exportar", str(e))
 
@@ -967,7 +994,8 @@ class LefacturamosApp(tk.Tk):
 
     def open_dialog_export_varios_edificios(self):
         """
-        Diálogo interactivo para exportar varios edificios especificando los 2 primeros dígitos (CODURBAN).
+        Diálogo interactivo para exportar varios edificios especificando los 2 primeros
+        dígitos o caracteres alfanuméricos del CODIGO (ej: 01, 23, 89, B1, 0C, 2A).
         """
         if not self.engine or not self.engine.is_loaded:
             messagebox.showinfo("Cargar Datos", "Primero debe cargar los datos del archivo Excel.")
@@ -975,8 +1003,8 @@ class LefacturamosApp(tk.Tk):
 
         dialog = tk.Toplevel(self)
         dialog.title("Exportar Varios Edificios (2 Primeros Dígitos)")
-        dialog.geometry("540x380")
-        dialog.minsize(500, 340)
+        dialog.geometry("580x400")
+        dialog.minsize(520, 350)
         dialog.transient(self)
         dialog.grab_set()
         dialog.configure(bg=self.color_bg)
@@ -986,14 +1014,14 @@ class LefacturamosApp(tk.Tk):
         top_f.pack(fill=tk.X)
         tk.Label(
             top_f,
-            text="🏢🏢 Exportar Grupo de Edificios (2 Primeros Dígitos)",
+            text="Exportar Grupo de Edificios (2 Primeros Dígitos Alfanuméricos)",
             font=("Segoe UI", 12, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF"
         ).pack(anchor="w")
         tk.Label(
             top_f,
-            text="Genera un libro de Excel con todos los edificios que comparten los 2 primeros dígitos (CODURBAN).",
+            text="Genera Excel consolidado por NITURBAN con fórmulas vivas, subtotales y Resumen por Saldo Ascendente.",
             font=("Segoe UI", 9),
             bg=self.color_primary,
             fg="#BDD7EE"
@@ -1009,11 +1037,11 @@ class LefacturamosApp(tk.Tk):
             if len(cod) >= 2:
                 prefixes[cod[:2].upper()] += 1
 
-        prefix_list = [f"{p} ({count} edificios)" for p, count in prefixes.most_common()]
+        prefix_list = [f"{p} ({count} edificios)" for p, count in sorted(prefixes.items())]
 
         tk.Label(
             body_f,
-            text="Ingrese o seleccione los 2 primeros dígitos (CODURBAN):",
+            text="Ingrese o seleccione los 2 primeros dígitos/caracteres (alfanuméricos):",
             font=("Segoe UI", 10, "bold"),
             bg=self.color_card,
             fg=self.color_text
@@ -1027,17 +1055,17 @@ class LefacturamosApp(tk.Tk):
         entry_pref.pack(side=tk.LEFT, padx=(0, 12))
 
         tk.Label(inp_frame, text="O seleccionar:", font=("Segoe UI", 9), bg=self.color_card).pack(side=tk.LEFT, padx=(0, 6))
-        combo_p = ttk.Combobox(inp_frame, values=prefix_list, state="readonly", width=28)
+        combo_p = ttk.Combobox(inp_frame, values=prefix_list, state="readonly", width=30)
         combo_p.pack(side=tk.LEFT)
 
         lbl_info = tk.Label(
             body_f,
-            text="Escriba 2 dígitos (ej: 72, B1, 26, 01...) para ver los edificios coincidentes...",
+            text="Escriba 2 caracteres (ej: 72, B1, 23, 89, 01, 0C, 2A...) para ver los edificios coincidentes...",
             font=("Segoe UI", 9),
             bg=self.color_card,
             fg="#555555",
             justify=tk.LEFT,
-            wraplength=480
+            wraplength=520
         )
         lbl_info.pack(fill=tk.X, pady=(6, 12))
 
@@ -1046,22 +1074,22 @@ class LefacturamosApp(tk.Tk):
             if len(p) >= 2:
                 matched = [
                     cod for cod, b in self.engine.buildings.items()
-                    if cod.upper().startswith(p) or (b['invoices'] and str(b['invoices'][0].get('codurban', '')).strip().upper() == p)
+                    if cod.upper().startswith(p) or any(str(inv.get('codurban', '')).strip().upper() == p for inv in b['invoices'])
                 ]
                 if matched:
-                    sample_names = [f"{c} ({self.engine.buildings[c]['nomurban'][:18]})" for c in matched[:3]]
+                    sample_names = [f"{c} ({self.engine.buildings[c]['nomurban'][:18]})" for c in sorted(matched)[:3]]
                     dots = f" y {len(matched)-3} más..." if len(matched) > 3 else ""
                     lbl_info.config(
-                        text=f"✅ Encontrados {len(matched)} edificios:\n" + ", ".join(sample_names) + dots,
+                        text=f"✓ Encontrados {len(matched)} edificios:\n" + ", ".join(sample_names) + dots,
                         fg=self.color_success
                     )
                 else:
                     lbl_info.config(
-                        text=f"❌ No se encontró ningún edificio con prefijo '{p}'.",
+                        text=f"× No se encontró ningún edificio con prefijo '{p}'.",
                         fg=self.color_danger
                     )
             else:
-                lbl_info.config(text="Escriba los 2 primeros dígitos del código...", fg="#555555")
+                lbl_info.config(text="Escriba los 2 primeros caracteres alfanuméricos del código...", fg="#555555")
 
         pref_var.trace_add("write", update_preview)
 
@@ -1080,10 +1108,10 @@ class LefacturamosApp(tk.Tk):
         def do_export():
             p = pref_var.get().strip().upper()
             if len(p) < 2:
-                messagebox.showwarning("Dígitos Requeridos", "Debe ingresar al menos 2 dígitos para exportar el grupo de edificios.", parent=dialog)
+                messagebox.showwarning("Dígitos Requeridos", "Debe ingresar los 2 primeros dígitos o caracteres para exportar el grupo de edificios.", parent=dialog)
                 return
 
-            def_name = f"Reporte_Grupo_Edificios_Prefijo_{p}.xlsx"
+            def_name = f"Consolidado_Prefijo_{p}.xlsx"
             save_path = filedialog.asksaveasfilename(
                 parent=dialog,
                 title=f"Guardar Reporte de Edificios Prefijo {p}",
@@ -1107,6 +1135,7 @@ class LefacturamosApp(tk.Tk):
                             "Exportación Exitosa",
                             f"¡El reporte del prefijo '{p}' fue generado con éxito!\n\n"
                             f"Edificios incluidos: {res['total_edificios']}\n"
+                            f"Registros de detalle: {res['total_registros']}\n"
                             f"Archivo:\n{save_path}\n\n"
                             "¿Desea abrir el archivo en Excel ahora mismo?"
                         )
@@ -1120,12 +1149,14 @@ class LefacturamosApp(tk.Tk):
 
             threading.Thread(target=_worker, daemon=True).start()
 
+        entry_pref.bind("<Return>", lambda e: do_export())
+
         btn_cancel = tk.Button(btn_box, text="Cancelar", font=("Segoe UI", 9), command=dialog.destroy, bg="#EAEAEA")
         btn_cancel.pack(side=tk.RIGHT, padx=4)
 
         btn_go = tk.Button(
             btn_box,
-            text="🚀 Generar Hoja de Excel",
+            text="► Generar Hoja de Excel",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF",
@@ -1139,16 +1170,16 @@ class LefacturamosApp(tk.Tk):
 
     def open_dialog_export_un_edificio(self):
         """
-        Diálogo interactivo para exportar un único edificio especificando su código de 4 dígitos.
+        Diálogo interactivo para exportar un único edificio especificando su código alfanumérico de 4 dígitos.
         """
         if not self.engine or not self.engine.is_loaded:
             messagebox.showinfo("Cargar Datos", "Primero debe cargar los datos del archivo Excel.")
             return
 
         dialog = tk.Toplevel(self)
-        dialog.title("Exportar Un Solo Edificio (4 Dígitos)")
-        dialog.geometry("560x380")
-        dialog.minsize(520, 340)
+        dialog.title("Exportar Un Solo Edificio (4 Dígitos Alfanuméricos)")
+        dialog.geometry("580x400")
+        dialog.minsize(520, 350)
         dialog.transient(self)
         dialog.grab_set()
         dialog.configure(bg=self.color_bg)
@@ -1158,14 +1189,14 @@ class LefacturamosApp(tk.Tk):
         top_f.pack(fill=tk.X)
         tk.Label(
             top_f,
-            text="🏢 Exportar Un Solo Edificio (4 Dígitos)",
+            text="Exportar Un Solo Edificio (4 Dígitos Alfanuméricos)",
             font=("Segoe UI", 12, "bold"),
             bg=self.color_primary,
             fg="#FFFFFF"
         ).pack(anchor="w")
         tk.Label(
             top_f,
-            text="Genera el estado de cuenta e historial cronológico completo de un edificio específico.",
+            text="Genera Excel consolidado por NITURBAN con fórmulas vivas, subtotales y Resumen por Saldo.",
             font=("Segoe UI", 9),
             bg=self.color_primary,
             fg="#BDD7EE"
@@ -1180,7 +1211,7 @@ class LefacturamosApp(tk.Tk):
 
         tk.Label(
             body_f,
-            text="Ingrese el código de 4 dígitos del edificio:",
+            text="Ingrese el código alfanumérico de 4 dígitos del edificio:",
             font=("Segoe UI", 10, "bold"),
             bg=self.color_card,
             fg=self.color_text
@@ -1199,12 +1230,12 @@ class LefacturamosApp(tk.Tk):
 
         lbl_info = tk.Label(
             body_f,
-            text="Escriba los 4 dígitos (ej: 7221, B102, 7480, 0127...) para consultar...",
+            text="Escriba los 4 dígitos/caracteres (ej: 7221, B102, 04C8, 05E1, 0126...) para consultar...",
             font=("Segoe UI", 9),
             bg=self.color_card,
             fg="#555555",
             justify=tk.LEFT,
-            wraplength=500
+            wraplength=520
         )
         lbl_info.pack(fill=tk.X, pady=(6, 12))
 
@@ -1214,17 +1245,17 @@ class LefacturamosApp(tk.Tk):
                 hist = self.engine.get_building_history(c)
                 if hist:
                     lbl_info.config(
-                        text=f"✅ Copropiedad: {hist['codigo']} — {hist['nomurban']}\n"
+                        text=f"✓ Copropiedad: {hist['codigo']} — {hist['nomurban']}\n"
                              f"NIT: {hist['niturban'] or 'N/A'} | Facturas: {hist['total_facturas']} | Saldo: ${round(hist['total_saldo']):,}",
                         fg=self.color_success
                     )
                 else:
                     lbl_info.config(
-                        text=f"❌ No se encontró ningún edificio con código '{c}'.",
+                        text=f"× No se encontró ningún edificio con código '{c}'.",
                         fg=self.color_danger
                     )
             else:
-                lbl_info.config(text="Escriba el código de 4 dígitos del edificio...", fg="#555555")
+                lbl_info.config(text="Escriba el código alfanumérico de 4 dígitos del edificio...", fg="#555555")
 
         cod_var.trace_add("write", update_preview)
 
@@ -1252,11 +1283,11 @@ class LefacturamosApp(tk.Tk):
                 return
 
             safe_name = re.sub(r'[^A-Za-z0-9]', '_', hist['nomurban'])[:25]
-            def_name = f"Reporte_Edificio_{hist['codigo']}_{safe_name}.xlsx"
+            def_name = f"Consolidado_Edificio_{hist['codigo']}_{safe_name}.xlsx"
 
             save_path = filedialog.asksaveasfilename(
                 parent=dialog,
-                title=f"Guardar Historial del Edificio {hist['codigo']}",
+                title=f"Guardar Consolidado del Edificio {hist['codigo']}",
                 initialfile=def_name,
                 defaultextension=".xlsx",
                 filetypes=[("Libro de Excel (*.xlsx)", "*.xlsx")]
@@ -1291,12 +1322,14 @@ class LefacturamosApp(tk.Tk):
 
             threading.Thread(target=_worker, daemon=True).start()
 
+        entry_cod.bind("<Return>", lambda e: do_export())
+
         btn_cancel = tk.Button(btn_box, text="Cancelar", font=("Segoe UI", 9), command=dialog.destroy, bg="#EAEAEA")
         btn_cancel.pack(side=tk.RIGHT, padx=4)
 
         btn_go = tk.Button(
             btn_box,
-            text="🚀 Generar Hoja de Excel",
+            text="► Generar Hoja de Excel",
             font=("Segoe UI", 9, "bold"),
             bg=self.color_success,
             fg="#FFFFFF",
