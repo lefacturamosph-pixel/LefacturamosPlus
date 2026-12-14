@@ -4524,7 +4524,12 @@ def enviar_notificacion_whatsapp(req: NotificacionWhatsAppRequest):
 
 
 @app.get("/api/conjuntos/{conjunto_id}/minuta")
-def listar_minuta(conjunto_id: str, limit: int = 50):
+def listar_minuta(
+    conjunto_id: str,
+    limit: int = 50,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    verificar_acceso_edificio(user, conjunto_id, permitir_residente=True, permitir_porteria=True)
     conn = get_db_connection()
     try:
         conn.execute("""
@@ -4568,8 +4573,10 @@ def crear_entrada_minuta(
     portero: str = Body("Guardia de Turno", embed=True),
     estado: str = Body("Registrado", embed=True),
     token_qr: Optional[str] = Body(None, embed=True),
-    id: Optional[str] = Body(None, embed=True)
+    id: Optional[str] = Body(None, embed=True),
+    user: Dict[str, Any] = Depends(get_current_user),
 ):
+    verificar_acceso_edificio(user, conjunto_id, permitir_residente=True, permitir_porteria=True)
     conn = get_db_connection()
     conn.execute("""
     CREATE TABLE IF NOT EXISTS minuta_porteria (
@@ -4603,7 +4610,12 @@ def crear_entrada_minuta(
 
 
 @app.get("/api/conjuntos/{conjunto_id}/visitantes")
-def listar_visitantes(conjunto_id: str, fecha: Optional[str] = None):
+def listar_visitantes(
+    conjunto_id: str,
+    fecha: Optional[str] = None,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    verificar_acceso_edificio(user, conjunto_id, permitir_residente=True, permitir_porteria=True)
     conn = get_db_connection()
     cj_clean = re.sub(r'^(cj_)+', '', str(conjunto_id or '4901')).strip() or '4901'
     cj_with = f"cj_{cj_clean}"
@@ -4799,7 +4811,13 @@ def publicar_comunicado(request: ComunicadoCreateRequest):
 
 @app.get("/api/conjuntos/{conjunto_id}/pqr")
 
-def listar_pqr(conjunto_id: str, unidad_id: Optional[str] = None):
+def listar_pqr(
+    conjunto_id: str,
+    unidad_id: Optional[str] = None,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+
+    verificar_acceso_edificio(user, conjunto_id, permitir_residente=True, permitir_porteria=True)
 
     conn = get_db_connection()
 

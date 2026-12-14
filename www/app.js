@@ -19142,9 +19142,10 @@ function actualizarTodosLosSelectsDeCopropiedad(codigoSeleccionado = null) {
     `).join("");
     if (valDrive) selDrive.value = valDrive;
 
-    // Sincronizar dinámicamente con el backend oficial
+    // Sincronizar dinámicamente con el backend oficial (solo con sesión JWT activa)
     try {
-      fetch("/api/google-drive/edificios")
+      if (typeof lfGetAuthToken === "function" && lfGetAuthToken()) {
+        fetch("/api/google-drive/edificios")
         .then(r => r.json())
         .then(lista => {
           if (Array.isArray(lista) && lista.length > 0) {
@@ -19177,6 +19178,7 @@ function actualizarTodosLosSelectsDeCopropiedad(codigoSeleccionado = null) {
             }
           }
         }).catch(() => {});
+      }
     } catch(e) {}
   }
 
@@ -55115,6 +55117,9 @@ function actualizarContadoresPorteria() {
 }
 
 async function sincronizarVisitantesDesdeServidor() {
+  if (typeof lfGetAuthToken === "function" && !lfGetAuthToken()) {
+    return;
+  }
   const codRaw = String(AppState.codigoEdificio || AppState.conjuntoId || "4901").replace(/^(cj_)+/, "").trim() || "4901";
   const cjId = `cj_${codRaw}`;
   const cod = codRaw;
@@ -58569,6 +58574,9 @@ function cargarPQRLocalStorage() {
 cargarPQRLocalStorage();
 
 async function cargarPQRsDesdeServidor() {
+  if (typeof lfGetAuthToken === "function" && !lfGetAuthToken()) {
+    return;
+  }
   const codConjunto = (typeof AppState !== "undefined" && (AppState.codigoEdificio || AppState.conjuntoId)) || "4901";
   const conjuntoId = String(codConjunto).replace(/^cj_/, "").trim();
 
@@ -71868,7 +71876,13 @@ function renderizarModuloDocumentosDrive() {
 
 async function inicializarModuloDriveInformes(forzar = false) {
 
-  // 1. Cargar Edificios desde API o fallback en memoria
+  // 1. Cargar Edificios desde API o fallback en memoria (solo con sesión JWT activa)
+
+  if (typeof lfGetAuthToken === "function" && !lfGetAuthToken()) {
+
+    return;
+
+  }
 
   try {
 
